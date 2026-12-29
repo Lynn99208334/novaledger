@@ -75,6 +75,16 @@ public class JwtTokenProvider {
         return getClaims(token).get("pwv", String.class);
     }
 
+    /** 換帳本用：只改 tenantId；jti 與到期時間不變，登出時一起作廢，也不延長登入時效。 */
+    public String reissueWithTenant(String token, Long tenantId) {
+        Claims claims = getClaims(token);
+        claims.put("tenantId", tenantId);
+        return Jwts.builder()
+                .setClaims(claims)
+                .signWith(key, SignatureAlgorithm.HS256)
+                .compact();
+    }
+
     public Long getTenantId(String token) {
         Object tenantId = getClaims(token).get("tenantId");
         if (tenantId == null) return null;
