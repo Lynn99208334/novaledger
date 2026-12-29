@@ -63,6 +63,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_PATHS).permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/report/snapshot/**").hasRole("ADMIN")
                         .requestMatchers("/page/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
