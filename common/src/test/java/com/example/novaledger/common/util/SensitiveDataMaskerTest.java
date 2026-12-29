@@ -96,4 +96,30 @@ class SensitiveDataMaskerTest {
             assertThat(SensitiveDataMasker.maskEmail("a@example.com")).isEqualTo("a***@example.com");
         }
     }
+
+    @Nested
+    @DisplayName("maskLongDigits")
+    class MaskLongDigits {
+
+        @Test
+        @DisplayName("null 回傳 null")
+        void null_returnsNull() {
+            assertThat(SensitiveDataMasker.maskLongDigits(null)).isNull();
+        }
+
+        @Test
+        @DisplayName("8 碼以上的連續數字只留後四碼")
+        void longDigits_areMasked() {
+            assertThat(SensitiveDataMasker.maskLongDigits("01312345678")).isEqualTo("****5678");
+            assertThat(SensitiveDataMasker.maskLongDigits("轉入 01312345678 備註")).isEqualTo("轉入 ****5678 備註");
+        }
+
+        @Test
+        @DisplayName("日期、金額等短數字不動")
+        void shortDigits_areKept() {
+            assertThat(SensitiveDataMasker.maskLongDigits("2026/12/29")).isEqualTo("2026/12/29");
+            assertThat(SensitiveDataMasker.maskLongDigits("1234567")).isEqualTo("1234567");
+            assertThat(SensitiveDataMasker.maskLongDigits("12,345.00")).isEqualTo("12,345.00");
+        }
+    }
 }

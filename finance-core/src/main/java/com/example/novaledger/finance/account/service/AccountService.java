@@ -115,7 +115,10 @@ public class AccountService {
         account.setCurrencyCode(request.getCurrencyCode());
         account.setBankCode(request.getBankCode());
         account.setBranchId(request.getBranchId());
-        account.setAccountNumber(request.getAccountNumber());
+        // 帳號欄留空代表不修改（頁面不再帶出完整帳號）
+        if (request.getAccountNumber() != null && !request.getAccountNumber().isBlank()) {
+            account.setAccountNumber(request.getAccountNumber());
+        }
         account.setNotes(request.getNotes());
 
         return AccountResponse.from(userAccountRepository.save(account));

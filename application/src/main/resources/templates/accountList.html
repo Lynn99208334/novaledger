@@ -61,7 +61,7 @@
                                         th:data-account-type="${account.accountType}"
                                         th:data-currency-code="${account.currencyCode}"
                                         th:data-bank-code="${account.bankCode}"
-                                        th:data-account-number="${account.accountNumber}"
+                                        th:data-account-number-masked="${T(com.example.novaledger.common.util.SensitiveDataMasker).maskAccountNumber(account.accountNumber)}"
                                         th:data-notes="${account.notes}">
                                     <i class="fas fa-edit"></i>
                                 </button>

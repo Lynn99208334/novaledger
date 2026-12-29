@@ -38,6 +38,22 @@ public final class SensitiveDataMasker {
         return "****" + last4;
     }
 
+    private static final java.util.regex.Pattern LONG_DIGITS = java.util.regex.Pattern.compile("\\d{8,}");
+
+    /**
+     * 把文字中 8 碼以上的連續數字改成 {@code ****後四碼}，用於整列文字（例如匯入暫存資料）。
+     * 日期、金額等較短的數字不動。
+     */
+    public static String maskLongDigits(String text) {
+        if (text == null) {
+            return null;
+        }
+        return LONG_DIGITS.matcher(text).replaceAll(m -> {
+            String d = m.group();
+            return "****" + d.substring(d.length() - 4);
+        });
+    }
+
     /**
      * 遮罩手機號碼，顯示前三碼與後三碼。（預留）
      *

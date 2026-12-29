@@ -236,7 +236,7 @@ public class ImportJobProcessor {
         }
         StringBuilder sb = new StringBuilder("[");
         for (int i = 0; i < raw.size(); i++) {
-            sb.append("\"").append(raw.get(i).replace("\"", "\\\"")).append("\"");
+            sb.append("\"").append(SensitiveDataMasker.maskLongDigits(raw.get(i)).replace("\"", "\\\"")).append("\"");
             if (i < raw.size() - 1) sb.append(",");
         }
         sb.append("]");
