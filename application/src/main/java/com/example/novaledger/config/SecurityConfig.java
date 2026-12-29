@@ -54,8 +54,10 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf
                         .ignoringRequestMatchers("/api/**")
                 )
+                // 登入狀態只認 JWT，不另存進 session；否則登出、停用、改密碼後 session 仍可用。
+                // HttpSession 仍由應用程式使用（目前帳本、CSRF token）
                 .sessionManagement(session ->
-                        session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_PATHS).permitAll()

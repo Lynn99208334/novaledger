@@ -1,18 +1,16 @@
 package com.example.novaledger.integration;
 
-import com.example.novaledger.common.security.AuthenticatedUserPrincipal;
+import com.example.novaledger.auth.entity.User;
+import com.example.novaledger.auth.jwt.JwtAuthenticationFilter;
+import com.example.novaledger.auth.jwt.JwtTokenProvider;
+import com.example.novaledger.auth.repository.UserRepository;
 import com.example.novaledger.finance.account.entity.UserAccount;
 import com.example.novaledger.finance.account.repository.UserAccountRepository;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.mock.web.MockHttpSession;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextImpl;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -35,6 +33,10 @@ class AccountPageRenderIntegrationTest {
 
     @Autowired
     private UserAccountRepository userAccountRepository;
+    @Autowired
+    private JwtTokenProvider jwtTokenProvider;
+    @Autowired
+    private UserRepository userRepository;
 
     @Test
     void should_render_masked_account_number_when_listing_accounts() throws Exception {
@@ -43,15 +45,14 @@ class AccountPageRenderIntegrationTest {
         account.setAccountNumber("98765432101234");
         userAccountRepository.save(account);
 
-        SecurityContext context = new SecurityContextImpl(new UsernamePasswordAuthenticationToken(
-                new AuthenticatedUserPrincipal(account.getUserId(), "user", account.getTenantId(),
-                        List.of("ROLE_USER"), "test-jti"),
-                null, List.of(new SimpleGrantedAuthority("ROLE_USER"))));
-        MockHttpSession session = new MockHttpSession();
-        session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
+        User user = userRepository.findById(account.getUserId()).orElseThrow();
+        String token = jwtTokenProvider.generateAccessToken(user.getId(), user.getUsername(),
+                account.getTenantId(), List.of("ROLE_USER"),
+                JwtTokenProvider.passwordVersion(user.getPassword()));
 
         try {
-            mockMvc.perform(get("/accounts").session(session))
+            mockMvc.perform(get("/accounts")
+                            .cookie(new Cookie(JwtAuthenticationFilter.ACCESS_TOKEN_COOKIE, token)))
                     .andExpect(status().isOk())
                     .andExpect(content().string(containsString("data-account-number-masked")))
                     .andExpect(content().string(containsString("1234")))
