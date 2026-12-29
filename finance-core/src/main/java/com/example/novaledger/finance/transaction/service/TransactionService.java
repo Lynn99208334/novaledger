@@ -57,6 +57,7 @@ public class TransactionService {
                 transaction.getTenantId(), transaction.getUserId(),
                 transaction.getTxTypeCode(), transaction.getTotalAmount());
         validateSource(transaction);
+        lockSource(transaction);
 
         Transaction saved = transactionRepository.save(transaction);
 
@@ -85,6 +86,7 @@ public class TransactionService {
             AuditContext.setBeforeValue(objectMapper.writeValueAsString(existing));
         } catch (Exception ignored) {}
 
+        lockSource(existing);
         updateBalance(existing, existing.getTotalAmount(), true);
 
         existing.setTxTypeCode(updated.getTxTypeCode());
@@ -121,6 +123,7 @@ public class TransactionService {
             AuditContext.setBeforeValue(objectMapper.writeValueAsString(existing));
         } catch (Exception ignored) {}
 
+        lockSource(existing);
         updateBalance(existing, existing.getTotalAmount(), true);
 
         existing.setDeletedAt(LocalDateTime.now());
@@ -135,6 +138,20 @@ public class TransactionService {
         boolean hasCard = transaction.getCreditCardId() != null;
         if (hasAccount == hasCard) {
             throw new BusinessException(ErrorCode.TRANSACTION_SOURCE_INVALID);
+        }
+    }
+
+    /**
+     * 先鎖帳戶／信用卡列再寫入：避免併發時餘額被覆蓋。
+     * 必須早於交易的 INSERT（外鍵檢查會先拿共享鎖，之後升級會死結）。
+     */
+    private void lockSource(Transaction transaction) {
+        if (transaction.getAccountId() != null) {
+            userAccountRepository.findWithLockByIdAndTenantIdAndDeletedAtIsNull(
+                    transaction.getAccountId(), transaction.getTenantId());
+        } else if (transaction.getCreditCardId() != null) {
+            creditCardRepository.findWithLockByIdAndTenantIdAndDeletedAtIsNull(
+                    transaction.getCreditCardId(), transaction.getTenantId());
         }
     }
 

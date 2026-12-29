@@ -107,7 +107,8 @@ public class ImportService {
     public ImportSummary confirmImport(Long jobId, Long tenantId, Long userId) {
         log.info("action=CONFIRM_IMPORT jobId={} tenantId={} userId={}", jobId, tenantId, userId);
 
-        UploadJob job = uploadJobRepository.findByIdAndTenantId(jobId, tenantId)
+        // 鎖住 job：同時的第二次確認要等第一次 commit，之後就查不到 PENDING
+        UploadJob job = uploadJobRepository.findWithLockByIdAndTenantId(jobId, tenantId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.IMPORT_JOB_NOT_FOUND));
 
         List<ParsedRecord> pendingRecords = parsedRecordRepository
