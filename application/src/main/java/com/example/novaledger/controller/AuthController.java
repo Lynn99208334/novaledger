@@ -11,6 +11,7 @@ import com.example.novaledger.dto.LoginRequest;
 import com.example.novaledger.dto.ForgotPasswordRequest;
 import com.example.novaledger.dto.ResetPasswordRequest;
 import com.example.novaledger.dto.ResendVerificationRequest;
+import com.example.novaledger.security.ClientIpResolver;
 import com.example.novaledger.service.AuthService;
 import com.example.novaledger.service.EmailVerificationService;
 import com.example.novaledger.service.PasswordResetService;
@@ -169,10 +170,6 @@ public class AuthController {
     }
 
     private String getClientIp(HttpServletRequest request) {
-        String ip = request.getHeader("X-Forwarded-For");
-        if (ip != null && !ip.isBlank() && !"unknown".equalsIgnoreCase(ip)) {
-            return ip.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
+        return ClientIpResolver.resolve(request);
     }
 }

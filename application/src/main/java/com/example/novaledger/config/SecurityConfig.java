@@ -1,7 +1,6 @@
 package com.example.novaledger.config;
 
 import com.example.novaledger.auth.jwt.JwtAuthenticationFilter;
-import com.example.novaledger.security.LoginSuccessHandler;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -24,8 +23,6 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
-
-    private final LoginSuccessHandler loginSuccessHandler;
 
     private static final String[] PUBLIC_PATHS = {
             "/health",
@@ -66,12 +63,6 @@ public class SecurityConfig {
                         .requestMatchers("/api/report/snapshot/**").hasRole("ADMIN")
                         .requestMatchers("/page/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
-                )
-                .formLogin(form -> form
-                        .loginPage("/page/login")
-                        .loginProcessingUrl("/login")
-                        .successHandler(loginSuccessHandler)
-                        .permitAll()
                 )
                 .logout(logout -> logout
                         .logoutSuccessUrl("/page/login?logout")

@@ -166,7 +166,8 @@ public class AuthService {
                 .orElseThrow(() -> {
                     loginRateLimiter.recordFailure(ip);
                     log.warn("action=LOGIN result=FAILED reason=USER_NOT_FOUND email={}", request.getEmail());
-                    return new BusinessException(ErrorCode.USER_NOT_FOUND);
+                    // 與密碼錯誤回同一個錯誤碼，避免被用來試出已註冊的 Email
+                    return new BusinessException(ErrorCode.PASSWORD_INCORRECT);
                 });
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {

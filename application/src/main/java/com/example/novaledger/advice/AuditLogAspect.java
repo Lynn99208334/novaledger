@@ -1,5 +1,6 @@
 package com.example.novaledger.advice;
 
+import com.example.novaledger.security.ClientIpResolver;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import com.example.novaledger.common.logging.AuditContext;
@@ -140,12 +141,7 @@ public class AuditLogAspect {
             ServletRequestAttributes attrs =
                     (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
             if (attrs != null) {
-                HttpServletRequest request = attrs.getRequest();
-                String forwarded = request.getHeader("X-Forwarded-For");
-                if (forwarded != null && !forwarded.isBlank()) {
-                    return forwarded.split(",")[0].trim();
-                }
-                return request.getRemoteAddr();
+                return ClientIpResolver.resolve(attrs.getRequest());
             }
         } catch (Exception ignored) {}
         return null;
