@@ -208,7 +208,8 @@ public class AuthService {
                 ? List.of("ROLE_ADMIN")
                 : List.of("ROLE_USER");
 
-        String accessToken = jwtTokenProvider.generateAccessToken(user.getId(), user.getUsername(), tenantId, roles);
+        String accessToken = jwtTokenProvider.generateAccessToken(user.getId(), user.getUsername(), tenantId, roles,
+                JwtTokenProvider.passwordVersion(user.getPassword()));
         String refreshToken = jwtTokenProvider.generateRefreshToken(user.getId());
 
         // 手動寫入 Audit Log：LOGIN 無法透過 AOP 取得正確 userId，在此直接記錄

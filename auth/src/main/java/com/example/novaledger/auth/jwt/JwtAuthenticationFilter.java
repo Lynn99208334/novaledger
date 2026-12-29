@@ -1,5 +1,6 @@
 package com.example.novaledger.auth.jwt;
 
+import com.example.novaledger.auth.repository.UserRepository;
 import com.example.novaledger.auth.service.RedisBlacklistService;
 import com.example.novaledger.common.security.AuthenticatedUserPrincipal;
 import com.example.novaledger.common.tenant.TenantContext;
@@ -30,6 +31,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider jwtTokenProvider;
     private final RedisBlacklistService redisBlacklistService;
+    private final UserRepository userRepository;
 
     @org.springframework.beans.factory.annotation.Value("${app.cookie.secure:false}")
     private boolean cookieSecure;
@@ -58,12 +60,24 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                             clearAccessTokenCookie(response, cookieSecure);
                             response.sendRedirect("/page/login");
                         } else {
-                            writeUnauthorizedResponse(response, "JWT token has been logged out");
+                            writeUnauthorizedResponse(response, "JWT_BLACKLISTED", "JWT token has been logged out");
                         }
                         return;
                     }
 
                     Long userId = jwtTokenProvider.getUserId(token);
+
+                    // 停用帳號、改密碼後，舊 token 立即失效（token 沒有密碼版本者視為舊 token）
+                    if (!isStillValidForUser(userId, token)) {
+                        log.warn("action=JWT_VALIDATE result=FAILED reason=USER_REVOKED userId={}", userId);
+                        if (isFromCookie(request)) {
+                            clearAccessTokenCookie(response, cookieSecure);
+                            response.sendRedirect("/page/login");
+                        } else {
+                            writeUnauthorizedResponse(response, "JWT_REVOKED", "JWT token is no longer valid");
+                        }
+                        return;
+                    }
                     String username = jwtTokenProvider.getUsername(token);
                     Long tenantId = jwtTokenProvider.getTenantId(token);
                     List<String> roles = jwtTokenProvider.getRoles(token);
@@ -133,13 +147,24 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         response.addCookie(cookie);
     }
 
-    private void writeUnauthorizedResponse(HttpServletResponse response, String message) throws IOException {
+    private boolean isStillValidForUser(Long userId, String token) {
+        String pwv = jwtTokenProvider.getPasswordVersion(token);
+        if (pwv == null) {
+            return false;
+        }
+        return userRepository.findById(userId)
+                .filter(u -> Boolean.TRUE.equals(u.getEnabled()))
+                .filter(u -> pwv.equals(JwtTokenProvider.passwordVersion(u.getPassword())))
+                .isPresent();
+    }
+
+    private void writeUnauthorizedResponse(HttpServletResponse response, String code, String message) throws IOException {
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
         response.getWriter().write(String.format(
-                "{\"success\":false,\"code\":\"JWT_BLACKLISTED\",\"message\":\"%s\"}",
-                message
+                "{\"success\":false,\"code\":\"%s\",\"message\":\"%s\"}",
+                code, message
         ));
     }
 }

@@ -47,6 +47,9 @@ class TenantInterceptorIntegrationTest {
     @MockitoBean
     AuthContext authContext;
 
+    @MockitoBean
+    com.example.novaledger.auth.repository.UserRepository userRepository;
+
     private final String uriTemplate = "/api/test/tenant";
 
     @AfterEach

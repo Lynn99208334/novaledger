@@ -36,6 +36,9 @@ class TenantHeaderMissingTest {
     @MockitoBean
     AuthContext authContext;
 
+    @MockitoBean
+    com.example.novaledger.auth.repository.UserRepository userRepository;
+
     @Test
     void request_without_tenant_header_should_be_rejected() throws Exception {
         mockMvc.perform(get("/api/debug/tenant"))
