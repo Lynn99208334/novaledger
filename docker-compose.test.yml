@@ -1,0 +1,41 @@
+# 只給 scripts/verify.sh 用的隔離測試環境（比照 .github/workflows/ci.yml）。
+# 不開任何本機 port、資料庫不落地，密碼是用完即丟的測試值。
+name: novaledger-test
+services:
+  db:
+    image: mysql:8.0
+    command: --lower_case_table_names=1
+    environment:
+      MYSQL_ROOT_PASSWORD: "123456"
+      MYSQL_DATABASE: fin_core
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p123456"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  redis:
+    image: redis:7
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  mvn:
+    image: maven:3.9-eclipse-temurin-17
+    working_dir: /app
+    volumes:
+      - .:/app
+      - m2:/root/.m2
+    environment:
+      SPRING_PROFILES_ACTIVE: test
+      DB_TEST_HOST: db
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+volumes:
+  m2:
