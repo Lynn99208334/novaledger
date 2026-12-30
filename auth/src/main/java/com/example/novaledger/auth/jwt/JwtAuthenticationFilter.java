@@ -138,11 +138,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     public static void clearAccessTokenCookie(HttpServletResponse response, boolean secure) {
-        Cookie cookie = new Cookie(ACCESS_TOKEN_COOKIE, "");
+        addAccessTokenCookie(response, "", 0, secure);
+    }
+
+    public static void addAccessTokenCookie(HttpServletResponse response, String token,
+                                            int maxAgeSeconds, boolean secure) {
+        Cookie cookie = new Cookie(ACCESS_TOKEN_COOKIE, token);
         cookie.setHttpOnly(true);
         cookie.setSecure(secure);
         cookie.setPath("/");
-        cookie.setMaxAge(0);
+        cookie.setMaxAge(maxAgeSeconds);
         cookie.setAttribute("SameSite", "Strict");
         response.addCookie(cookie);
     }
