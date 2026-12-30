@@ -6,7 +6,7 @@
   "description": "Frontend vendor bundling for SweetAlert2 / SockJS / STOMP with pinned versions",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Lynn99208334/tableauDemoV2.git"
+    "url": "https://github.com/Lynn99208334/novaledger.git"
   },
   "dependencies": {
     "sweetalert2": "11.10.6",

@@ -71,7 +71,7 @@ API Documentation: `/swagger-ui.html`
 ```
 Modular Monolith — Spring Boot 3.5.x
 
-tableauDemoV2/
+novaledger/
 ├── common/         # BaseEntity, BaseTenantEntity, TenantContext (ThreadLocal),
 │                   # ApiResponse<T>, BusinessException, ErrorCode,
 │                   # SensitiveDataMasker, AuditAction constants
