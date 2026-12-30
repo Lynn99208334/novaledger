@@ -6,16 +6,19 @@ import ch.qos.logback.core.read.ListAppender;
 import com.example.novaledger.finance.account.entity.UserAccount;
 import com.example.novaledger.finance.account.repository.UserAccountRepository;
 import com.example.novaledger.finance.importjob.entity.UploadJob;
+import com.example.novaledger.finance.importjob.parser.ParseResult;
 import com.example.novaledger.finance.importjob.parser.ParserRegistry;
 import com.example.novaledger.finance.importjob.repository.UploadFileRepository;
 import com.example.novaledger.finance.importjob.repository.UploadJobRepository;
 import com.example.novaledger.finance.importjob.util.MimeTypeValidator;
+import com.example.novaledger.finance.importrecord.entity.ParsedRecord;
 import com.example.novaledger.finance.importrecord.repository.ImportLogRepository;
 import com.example.novaledger.finance.importrecord.repository.ParsedRecordRepository;
 import com.example.novaledger.finance.transaction.service.TransactionService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Configuration;
@@ -23,6 +26,9 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -47,6 +53,8 @@ class ImportUploadProcessingTest {
     private final UserAccountRepository userAccountRepository = mock(UserAccountRepository.class);
     private final FileParserService fileParserService = mock(FileParserService.class);
     private final TransactionTemplate transactionTemplate = mock(TransactionTemplate.class);
+    private final ParsedRecordRepository parsedRecordRepository = mock(ParsedRecordRepository.class);
+    private final UserAccount account = new UserAccount();
 
     private final CompletableFuture<Thread> parsingThread = new CompletableFuture<>();
     private final ListAppender<ILoggingEvent> appender = new ListAppender<>();
@@ -62,7 +70,6 @@ class ImportUploadProcessingTest {
         job.setParserKey("CTBC");
         when(uploadJobRepository.findByIdAndTenantId(any(), any())).thenReturn(Optional.of(job));
 
-        UserAccount account = new UserAccount();
         account.setAccountNumber("99999999999999");
         when(userAccountRepository.findByIdAndTenantIdAndDeletedAtIsNull(any(), any()))
                 .thenReturn(Optional.of(account));
@@ -88,7 +95,7 @@ class ImportUploadProcessingTest {
         context.registerBean(FileParserService.class, () -> fileParserService);
         context.registerBean(TransactionTemplate.class, () -> transactionTemplate);
         context.registerBean(UploadFileRepository.class, () -> mock(UploadFileRepository.class));
-        context.registerBean(ParsedRecordRepository.class, () -> mock(ParsedRecordRepository.class));
+        context.registerBean(ParsedRecordRepository.class, () -> parsedRecordRepository);
         context.registerBean(ImportLogRepository.class, () -> mock(ImportLogRepository.class));
         context.registerBean(ParserRegistry.class, () -> mock(ParserRegistry.class));
         context.registerBean(ImportJobStatusService.class, () -> mock(ImportJobStatusService.class));
@@ -122,6 +129,21 @@ class ImportUploadProcessingTest {
                 .map(ILoggingEvent::getFormattedMessage)
                 .collect(Collectors.joining("\n"));
         assertThat(logs).contains("ACCOUNT_MISMATCH").doesNotContain(FILE_ACCOUNT);
+    }
+
+    @Test
+    void should_use_account_currency_when_parsing_statement() {
+        account.setCurrencyCode("USD");
+        doReturn(Optional.empty()).when(fileParserService).extractAccountNumber(any(), any(), any());
+        when(fileParserService.canHandle(any(), any(), any())).thenReturn(true);
+        when(fileParserService.parse(any(), any(), any())).thenReturn(List.of(ParseResult.success(
+                LocalDate.of(2026, 1, 2), "deposit", BigDecimal.TEN, BigDecimal.TEN, 1, List.of())));
+
+        upload();
+
+        ArgumentCaptor<ParsedRecord> saved = ArgumentCaptor.forClass(ParsedRecord.class);
+        verify(parsedRecordRepository, timeout(5000)).save(saved.capture());
+        assertThat(saved.getValue().getCurrencyCode()).isEqualTo("USD");
     }
 
     private void upload() {
