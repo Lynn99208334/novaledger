@@ -57,8 +57,26 @@ class ImportServiceTest {
     @Mock
     private org.springframework.transaction.support.TransactionTemplate transactionTemplate;
 
+    @Mock
+    private com.example.novaledger.finance.account.repository.UserAccountRepository userAccountRepository;
+
     @InjectMocks
     private ImportService importService;
+
+    @Test
+    void should_reject_upload_when_account_not_in_current_tenant() {
+        when(userAccountRepository.findByIdAndTenantIdAndDeletedAtIsNull(99L, 2L))
+                .thenReturn(Optional.empty());
+        org.springframework.mock.web.MockMultipartFile file =
+                new org.springframework.mock.web.MockMultipartFile("file", "a.csv", "text/csv", "x".getBytes());
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> importService.createUploadJob(file, "ACCOUNT", "CTBC", 99L, 2L, 10L))
+                .isInstanceOf(com.example.novaledger.common.exception.BusinessException.class)
+                .extracting(e -> ((com.example.novaledger.common.exception.BusinessException) e).getErrorCode())
+                .isEqualTo(com.example.novaledger.common.exception.ErrorCode.ACCOUNT_001);
+        verify(uploadJobRepository, never()).save(any());
+    }
 
     private static final Long TENANT_ID = 1L;
     private static final Long USER_ID = 10L;

@@ -155,6 +155,13 @@ public class TransactionService {
         }
     }
 
+    /** 新增或套用交易時，幣別必須與帳戶／信用卡相同（還原舊交易時不檢查，避免卡住舊資料的刪除）。 */
+    private void checkCurrency(Transaction transaction, String sourceCurrency, boolean reverse) {
+        if (!reverse && !java.util.Objects.equals(transaction.getCurrencyCode(), sourceCurrency)) {
+            throw new BusinessException(ErrorCode.TRANSACTION_CURRENCY_MISMATCH);
+        }
+    }
+
     private void updateBalance(Transaction transaction, BigDecimal amount, boolean reverse) {
         String txType = transaction.getTxTypeCode();
         int direction = reverse ? -1 : 1;
@@ -163,6 +170,7 @@ public class TransactionService {
             UserAccount account = userAccountRepository
                     .findByIdAndTenantIdAndDeletedAtIsNull(transaction.getAccountId(), transaction.getTenantId())
                     .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_001));
+            checkCurrency(transaction, account.getCurrencyCode(), reverse);
 
             BigDecimal newBalance = switch (txType) {
                 case "INCOME", "TRANSFER_IN" ->
@@ -182,8 +190,15 @@ public class TransactionService {
                     .findByIdAndTenantIdAndDeletedAtIsNull(transaction.getCreditCardId(), transaction.getTenantId())
                     .orElseThrow(() -> new BusinessException(ErrorCode.CARD_001));
 
-            card.setCurrentBalance(card.getCurrentBalance()
-                    .add(amount.abs().multiply(BigDecimal.valueOf(direction))));
+            checkCurrency(transaction, card.getCurrencyCode(), reverse);
+
+            // 信用卡餘額是欠款：消費增加、退款／轉入減少
+            BigDecimal delta = amount.abs().multiply(BigDecimal.valueOf(direction));
+            BigDecimal newBalance = switch (txType) {
+                case "INCOME", "TRANSFER_IN" -> card.getCurrentBalance().subtract(delta);
+                default -> card.getCurrentBalance().add(delta);
+            };
+            card.setCurrentBalance(newBalance);
             creditCardRepository.save(card);
         }
     }

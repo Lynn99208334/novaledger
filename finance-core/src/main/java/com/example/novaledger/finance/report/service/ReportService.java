@@ -6,6 +6,7 @@ import com.example.novaledger.finance.account.enums.AccountType;
 import com.example.novaledger.finance.account.repository.AccountBalanceRepository;
 import com.example.novaledger.finance.account.repository.UserAccountRepository;
 import com.example.novaledger.finance.exchangerate.repository.ExchangeRateRepository;
+import com.example.novaledger.finance.exchangerate.service.CurrencyConverter;
 import com.example.novaledger.finance.report.dto.MonthlyReportResponse;
 import com.example.novaledger.finance.report.dto.MonthlySummaryResponse;
 import com.example.novaledger.finance.report.dto.YearlyReportResponse;
@@ -33,15 +34,18 @@ public class ReportService {
     private final UserAccountRepository userAccountRepository;
     private final ExchangeRateRepository exchangeRateRepository;
     private final TransactionRepository transactionRepository;
+    private final CurrencyConverter currencyConverter;
 
     public ReportService(AccountBalanceRepository accountBalanceRepository,
                          UserAccountRepository userAccountRepository,
                          ExchangeRateRepository exchangeRateRepository,
-                         TransactionRepository transactionRepository) {
+                         TransactionRepository transactionRepository,
+                         CurrencyConverter currencyConverter) {
         this.accountBalanceRepository = accountBalanceRepository;
         this.userAccountRepository = userAccountRepository;
         this.exchangeRateRepository = exchangeRateRepository;
         this.transactionRepository = transactionRepository;
+        this.currencyConverter = currencyConverter;
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -76,9 +80,9 @@ public class ReportService {
         }
 
         // 當月收支
-        BigDecimal totalIncome = nullSafe(transactionRepository.sumByTenantIdAndTxTypeCodeAndDateRange(
+        BigDecimal totalIncome = currencyConverter.rowsToTwd(transactionRepository.sumByCurrencyForTenantAndTxTypeCodeAndDateRange(
                 tenantId, "INCOME", monthStart, monthEnd));
-        BigDecimal totalExpense = nullSafe(transactionRepository.sumByTenantIdAndTxTypeCodeAndDateRange(
+        BigDecimal totalExpense = currencyConverter.rowsToTwd(transactionRepository.sumByCurrencyForTenantAndTxTypeCodeAndDateRange(
                 tenantId, "EXPENSE", monthStart, monthEnd));
 
         // 取所有帳戶，過濾：當月才顯示（選項A：有快照或是當月）
@@ -191,9 +195,9 @@ public class ReportService {
         // 收支範圍
         LocalDate yearStart = LocalDate.of(year, 1, 1);
         LocalDate yearEnd = (year == thisYear) ? LocalDate.now() : LocalDate.of(year, 12, 31);
-        BigDecimal totalIncome = nullSafe(transactionRepository.sumByTenantIdAndTxTypeCodeAndDateRange(
+        BigDecimal totalIncome = currencyConverter.rowsToTwd(transactionRepository.sumByCurrencyForTenantAndTxTypeCodeAndDateRange(
                 tenantId, "INCOME", yearStart, yearEnd));
-        BigDecimal totalExpense = nullSafe(transactionRepository.sumByTenantIdAndTxTypeCodeAndDateRange(
+        BigDecimal totalExpense = currencyConverter.rowsToTwd(transactionRepository.sumByCurrencyForTenantAndTxTypeCodeAndDateRange(
                 tenantId, "EXPENSE", yearStart, yearEnd));
 
         List<YearlySummaryResponse.AccountDetail> accountDetails = new ArrayList<>();
@@ -307,11 +311,16 @@ public class ReportService {
             accountSeries.put(accountNames.get(account.getId()), series);
         }
 
+        // 總資產：各帳戶先依最新匯率換算 TWD 再加總
+        Map<String, BigDecimal> rateCache = new HashMap<>();
         List<BigDecimal> totalAsset = new ArrayList<>();
         for (int i = 0; i < months.size(); i++) {
-            final int idx = i;
-            totalAsset.add(accountSeries.values().stream()
-                    .map(s -> s.get(idx)).reduce(BigDecimal.ZERO, BigDecimal::add));
+            BigDecimal sum = BigDecimal.ZERO;
+            for (UserAccount account : accounts) {
+                BigDecimal balance = accountSeries.get(accountNames.get(account.getId())).get(i);
+                sum = sum.add(balance.multiply(getRate(rateCache, account.getCurrencyCode())));
+            }
+            totalAsset.add(sum.setScale(2, RoundingMode.HALF_UP));
         }
 
         MonthlyReportResponse response = new MonthlyReportResponse();
@@ -329,6 +338,9 @@ public class ReportService {
     public YearlyReportResponse getYearlyReport(Long tenantId, int startYear, int endYear) {
         List<String> labels = new ArrayList<>();
         List<BigDecimal> totalAsset = new ArrayList<>();
+        Map<String, BigDecimal> rateCache = new HashMap<>();
+        Map<Long, String> currencyByAccount = userAccountRepository.findByTenantIdAndDeletedAtIsNull(tenantId)
+                .stream().collect(Collectors.toMap(UserAccount::getId, UserAccount::getCurrencyCode));
 
         for (int year = startYear; year <= endYear; year++) {
             labels.add(String.valueOf(year));
@@ -337,7 +349,12 @@ public class ReportService {
                             tenantId, LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31));
             Map<Long, BigDecimal> latest = new HashMap<>();
             for (AccountBalance ab : yearSnapshots) latest.put(ab.getAccountId(), ab.getBalance());
-            totalAsset.add(latest.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add));
+            BigDecimal sum = BigDecimal.ZERO;
+            for (Map.Entry<Long, BigDecimal> e : latest.entrySet()) {
+                String currency = currencyByAccount.getOrDefault(e.getKey(), BASE_CURRENCY);
+                sum = sum.add(e.getValue().multiply(getRate(rateCache, currency)));
+            }
+            totalAsset.add(sum.setScale(2, RoundingMode.HALF_UP));
         }
 
         YearlyReportResponse response = new YearlyReportResponse();

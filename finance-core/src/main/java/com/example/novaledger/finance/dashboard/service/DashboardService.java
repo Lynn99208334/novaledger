@@ -5,6 +5,7 @@ import com.example.novaledger.finance.account.repository.UserAccountRepository;
 import com.example.novaledger.finance.dashboard.dto.CategoryBreakdownItem;
 import com.example.novaledger.finance.dashboard.dto.DashboardSummaryResponse;
 import com.example.novaledger.finance.exchangerate.repository.ExchangeRateRepository;
+import com.example.novaledger.finance.exchangerate.service.CurrencyConverter;
 import com.example.novaledger.finance.transaction.entity.Transaction;
 import com.example.novaledger.finance.transaction.entity.TransactionItem;
 import com.example.novaledger.finance.transaction.repository.TransactionItemRepository;
@@ -31,6 +32,7 @@ public class DashboardService {
     private final TransactionRepository transactionRepository;
     private final TransactionItemRepository transactionItemRepository;
     private final ExchangeRateRepository exchangeRateRepository;
+    private final CurrencyConverter currencyConverter;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -39,11 +41,13 @@ public class DashboardService {
             UserAccountRepository userAccountRepository,
             TransactionRepository transactionRepository,
             TransactionItemRepository transactionItemRepository,
-            ExchangeRateRepository exchangeRateRepository) {
+            ExchangeRateRepository exchangeRateRepository,
+            CurrencyConverter currencyConverter) {
         this.userAccountRepository = userAccountRepository;
         this.transactionRepository = transactionRepository;
         this.transactionItemRepository = transactionItemRepository;
         this.exchangeRateRepository = exchangeRateRepository;
+        this.currencyConverter = currencyConverter;
     }
 
     public DashboardSummaryResponse getDashboardSummary(Long tenantId) {
@@ -206,20 +210,13 @@ public class DashboardService {
                                                   String txTypeCode,
                                                   LocalDate from,
                                                   LocalDate to) {
+        // 不同幣別先依最新匯率換算 TWD 再加總
         BigDecimal total = BigDecimal.ZERO;
 
         for (Long tenantId : tenantIds) {
-            BigDecimal amount =
-                    transactionRepository.sumByTenantIdAndTxTypeCodeAndDateRange(
-                            tenantId,
-                            txTypeCode,
-                            from,
-                            to
-                    );
-
-            if (amount != null) {
-                total = total.add(amount);
-            }
+            total = total.add(currencyConverter.rowsToTwd(
+                    transactionRepository.sumByCurrencyForTenantAndTxTypeCodeAndDateRange(
+                            tenantId, txTypeCode, from, to)));
         }
 
         return total;
@@ -276,7 +273,8 @@ public class DashboardService {
                                                                    LocalDate from,
                                                                    LocalDate to) {
         Map<Long, String> categoryNameMap = loadCategoryNames(tenantIds);
-        Map<Long, BigDecimal> categoryAmountMap = new HashMap<>();
+        // 分類 → 幣別 → 金額；最後統一換算 TWD
+        Map<Long, Map<String, BigDecimal>> categoryAmountMap = new HashMap<>();
 
         for (Long tenantId : tenantIds) {
             List<Transaction> expenseTransactions = transactionRepository
@@ -298,7 +296,8 @@ public class DashboardService {
                             ? item.getAmount()
                             : BigDecimal.ZERO;
 
-                    categoryAmountMap.merge(categoryId, amount, BigDecimal::add);
+                    categoryAmountMap.computeIfAbsent(categoryId, k -> new HashMap<>())
+                            .merge(tx.getCurrencyCode(), amount, BigDecimal::add);
                 }
             }
         }
@@ -309,7 +308,7 @@ public class DashboardService {
                             ? "未分類"
                             : categoryNameMap.getOrDefault(e.getKey(), "分類 #" + e.getKey());
 
-                    return new CategoryBreakdownItem(e.getKey(), name, e.getValue());
+                    return new CategoryBreakdownItem(e.getKey(), name, currencyConverter.toTwd(e.getValue()));
                 })
                 .sorted(Comparator.comparing(CategoryBreakdownItem::getAmount).reversed())
                 .collect(Collectors.toList());

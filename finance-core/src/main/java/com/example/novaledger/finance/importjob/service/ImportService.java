@@ -4,6 +4,7 @@ import com.example.novaledger.common.exception.BusinessException;
 import com.example.novaledger.common.exception.ErrorCode;
 import com.example.novaledger.common.logging.AuditLog;
 import com.example.novaledger.common.logging.AuditType;
+import com.example.novaledger.finance.account.repository.UserAccountRepository;
 import com.example.novaledger.finance.enums.ImportStatus;
 import com.example.novaledger.finance.importjob.dto.ImportSummary;
 import com.example.novaledger.finance.importjob.dto.JobStatusResponse;
@@ -42,19 +43,22 @@ public class ImportService {
     private final TransactionService transactionService;
     private final MimeTypeValidator mimeTypeValidator;
     private final ImportJobProcessor importJobProcessor;
+    private final UserAccountRepository userAccountRepository;
 
     public ImportService(UploadJobRepository uploadJobRepository,
                          ParsedRecordRepository parsedRecordRepository,
                          ParserRegistry parserRegistry,
                          TransactionService transactionService,
                          MimeTypeValidator mimeTypeValidator,
-                         ImportJobProcessor importJobProcessor) {
+                         ImportJobProcessor importJobProcessor,
+                         UserAccountRepository userAccountRepository) {
         this.uploadJobRepository = uploadJobRepository;
         this.parsedRecordRepository = parsedRecordRepository;
         this.parserRegistry = parserRegistry;
         this.transactionService = transactionService;
         this.mimeTypeValidator = mimeTypeValidator;
         this.importJobProcessor = importJobProcessor;
+        this.userAccountRepository = userAccountRepository;
     }
 
     // 不加 @Transactional：job 要先 commit，背景執行緒才查得到
@@ -63,6 +67,9 @@ public class ImportService {
                                              Long tenantId, Long userId) {
         log.info("action=CREATE_UPLOAD_JOB tenantId={} userId={} filename={} bankCode={}",
                 tenantId, userId, file.getOriginalFilename(), bankCode);
+        // 帳戶必須屬於目前帳本；否則別人的帳戶 id 會被寫進去重鍵
+        userAccountRepository.findByIdAndTenantIdAndDeletedAtIsNull(accountId, tenantId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_001));
         validateFile(file);
 
         byte[] fileBytes;

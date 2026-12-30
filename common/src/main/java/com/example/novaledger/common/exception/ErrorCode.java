@@ -47,6 +47,7 @@ public enum ErrorCode {
     PASSWORD_INCORRECT("AUTH_032", "Password Incorrect", 401),
     LOGOUT_FAILED("AUTH_031", "Logout Failed", 400),
     LOGIN_BLOCKED("AUTH_033", "Too many failed attempts. Please try again later.", 429),
+    REFRESH_TOKEN_INVALID("AUTH_034", "Refresh Token Invalid", 401),
 
     // ========================
     // Tenant
@@ -85,6 +86,7 @@ public enum ErrorCode {
     // ========================
     TRANSACTION_NOT_FOUND("TX_001", "Transaction Not Found", 404),
     TRANSACTION_SOURCE_INVALID("TX_002", "Transaction must have either accountId or creditCardId", 400),
+    TRANSACTION_CURRENCY_MISMATCH("TX_003", "Transaction currency does not match the account or card currency", 400),
 
     // ========================
     // Bank

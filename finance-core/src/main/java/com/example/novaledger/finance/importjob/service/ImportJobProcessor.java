@@ -136,6 +136,12 @@ public class ImportJobProcessor {
                 List<ParseResult> results = fileParserService.parse(
                         fileBytes, originalFilename, job.getParserKey());
 
+                // 對帳單沒有幣別欄，以所選帳戶的幣別為準；寫死 TWD 會讓外幣帳戶確認匯入時被擋下
+                String currencyCode = job.getAccountId() == null ? "TWD" : userAccountRepository
+                        .findByIdAndTenantIdAndDeletedAtIsNull(job.getAccountId(), tenantId)
+                        .map(UserAccount::getCurrencyCode)
+                        .orElse("TWD");
+
                 int successCount = 0;
                 int failCount = 0;
                 int dupCount = 0;
@@ -159,7 +165,7 @@ public class ImportJobProcessor {
                             record.setDescription(result.getDescription());
                             record.setAmount(result.getAmount());
                             record.setBalance(result.getBalance());
-                            record.setCurrencyCode("TWD");
+                            record.setCurrencyCode(currencyCode);
                             // dedupKey 不寫入，避免違反 UNIQUE constraint
                             dupCount++;
                             log.debug("action=PARSE_RECORD result=DUPLICATE jobId={} row={} dedupKey={}",
@@ -171,7 +177,7 @@ public class ImportJobProcessor {
                             record.setDescription(result.getDescription());
                             record.setAmount(result.getAmount());
                             record.setBalance(result.getBalance());
-                            record.setCurrencyCode("TWD");
+                            record.setCurrencyCode(currencyCode);
                             record.setDedupKey(dedupKey);
                             successCount++;
                         }

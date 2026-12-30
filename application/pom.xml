@@ -9,15 +9,15 @@
     <!-- ✅ 正確：parent 是 root pom -->
     <parent>
         <groupId>com.example</groupId>
-        <artifactId>tableauDemoV2</artifactId>
+        <artifactId>novaledger</artifactId>
         <version>0.0.1-SNAPSHOT</version>
     </parent>
 
     <artifactId>application</artifactId>
     <version>0.0.1-SNAPSHOT</version>
 
-    <name>tableauDemoV2-application</name>
-    <description>tableauDemoV2 Application</description>
+    <name>novaledger-application</name>
+    <description>novaledger Application</description>
 
     <properties>
         <java.version>17</java.version>
