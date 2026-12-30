@@ -133,7 +133,7 @@ public class AccountService {
                 .stream()
                 .filter(a -> a.getId().equals(accountId))
                 .findFirst()
-                .orElseThrow(() -> new RuntimeException("Account not found"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_001));
 
         // 操作前先把舊資料存入 AuditContext
         try {
