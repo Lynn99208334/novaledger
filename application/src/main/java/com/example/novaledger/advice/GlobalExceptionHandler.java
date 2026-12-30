@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -76,6 +77,18 @@ public class GlobalExceptionHandler {
 
         ApiErrorResponse error = buildError(req, ErrorCode.BUSINESS_ERROR, HttpStatus.BAD_REQUEST, ex.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.fail(error));
+    }
+
+    // @PreAuthorize 擋下時丟出，不處理的話會落到下面的 Exception 變成 500
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleAccessDenied(
+            AccessDeniedException ex,
+            HttpServletRequest req
+    ) {
+        log.warn("action=ACCESS_DENIED uri={} reason={}", req.getRequestURI(), ex.getMessage());
+
+        ApiErrorResponse error = buildError(req, ErrorCode.ACCESS_DENIED, HttpStatus.FORBIDDEN, null);
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.fail(error));
     }
 
     @ExceptionHandler(Exception.class)
