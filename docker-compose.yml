@@ -17,6 +17,15 @@ services:
       timeout: 5s
       retries: 5
 
+  redis:
+    image: redis:7
+    container_name: novaledger-redis
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   app:
     build: .
     container_name: novaledger-app
@@ -28,8 +37,13 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${DB_ROOT_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
       DB_HOST: db
+      REDIS_URL: redis://redis:6379
+      ACCOUNT_NUMBER_ENCRYPTION_KEY: ${ACCOUNT_NUMBER_ENCRYPTION_KEY}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
 
 volumes:
