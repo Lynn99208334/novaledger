@@ -38,6 +38,11 @@ public class JwtTokenProvider {
         );
     }
 
+    /** access token 效期（秒），登入 Cookie 的 maxAge 與它一致。 */
+    public int getAccessTokenExpirationSeconds() {
+        return (int) (accessTokenExpiration / 1000);
+    }
+
     public String generateAccessToken(Long userId, String username, Long tenantId, List<String> roles) {
         return generateAccessToken(userId, username, tenantId, roles, null);
     }

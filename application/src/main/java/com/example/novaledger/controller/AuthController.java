@@ -64,9 +64,9 @@ public class AuthController {
         // 寫入 HttpOnly cookie，讓 Thymeleaf SSR 頁面的 JwtAuthenticationFilter 可以讀取
         // SameSite=Strict 防 CSRF，HttpOnly 防 XSS，Secure 由 app.cookie.secure控制（dev false、prod true）
         // ⚑ 未來換 Vue 時：Vue 走 Authorization header，cookie 可保留或移除，兩者互不影響
-        // maxAge 24 小時；實際是否有效以 JWT 到期時間為準
+        // maxAge 與 JWT 效期一致
         JwtAuthenticationFilter.addAccessTokenCookie(httpResponse, authResponse.getAccessToken(),
-                60 * 60 * 24, cookieSecure);
+                jwtTokenProvider.getAccessTokenExpirationSeconds(), cookieSecure);
 
         return ResponseEntity.ok(authResponse);
     }
@@ -93,7 +93,12 @@ public class AuthController {
         try {
             String jti = jwtTokenProvider.getJti(token);
             long remainingSeconds = jwtTokenProvider.getRemainingSeconds(token);
-            redisBlacklistService.blacklist(jti, remainingSeconds);
+            try {
+                redisBlacklistService.blacklist(jti, remainingSeconds);
+            } catch (Exception e) {
+                // Redis 故障時仍清 Cookie 並回成功；此 token 到期前仍可使用
+                log.warn("Redis unavailable, logout without blacklist, jti={}: {}", jti, e.getMessage());
+            }
             authService.writeLogoutAuditLog(token, getClientIp(request));
             log.info("User logged out, jti={}", jti);
             return ResponseEntity.ok(ApiResponse.ok());
