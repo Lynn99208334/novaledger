@@ -47,6 +47,7 @@ public enum ErrorCode {
     PASSWORD_INCORRECT("AUTH_032", "Password Incorrect", 401),
     LOGOUT_FAILED("AUTH_031", "Logout Failed", 400),
     LOGIN_BLOCKED("AUTH_033", "Too many failed attempts. Please try again later.", 429),
+    REFRESH_TOKEN_INVALID("AUTH_034", "Refresh Token Invalid", 401),
 
     // ========================
     // Tenant

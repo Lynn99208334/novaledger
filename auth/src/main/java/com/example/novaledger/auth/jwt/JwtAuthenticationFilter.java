@@ -50,6 +50,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 if (!jwtTokenProvider.validateToken(token)) {
                     log.warn("action=JWT_VALIDATE result=FAILED reason=INVALID_TOKEN uri={}",
                             request.getRequestURI());
+                } else if (jwtTokenProvider.isRefreshToken(token)) {
+                    // refresh token 只能拿去換發，不能當 access token 使用
+                    log.warn("action=JWT_VALIDATE result=FAILED reason=REFRESH_TOKEN_AS_ACCESS uri={}",
+                            request.getRequestURI());
+                    if (isFromCookie(request)) {
+                        clearAccessTokenCookie(response, cookieSecure);
+                        response.sendRedirect("/page/login");
+                    } else {
+                        writeUnauthorizedResponse(response, "JWT_INVALID", "JWT token is not an access token");
+                    }
+                    return;
                 } else {
                     String jti = jwtTokenProvider.getJti(token);
 

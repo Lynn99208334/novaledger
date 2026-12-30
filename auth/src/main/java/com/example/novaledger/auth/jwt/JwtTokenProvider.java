@@ -18,6 +18,10 @@ import java.util.UUID;
 @Component
 public class JwtTokenProvider {
 
+    private static final String CLAIM_TYPE = "typ";
+    private static final String TYPE_REFRESH = "refresh";
+    private static final String CLAIM_ACCESS_JTI = "atj";
+
     private final Key key;
     private final long accessTokenExpiration;
     private final long refreshTokenExpiration;
@@ -98,13 +102,29 @@ public class JwtTokenProvider {
         return Long.valueOf(tenantId.toString());
     }
 
-    public String generateRefreshToken(Long userId) {
+    /**
+     * @param passwordVersion 同 access token，改密碼後 refresh token 失效
+     * @param accessJti       配對的 access token jti；登出時 access token 進黑名單，配對的 refresh token 一起失效
+     */
+    public String generateRefreshToken(Long userId, String passwordVersion, String accessJti) {
         return Jwts.builder()
+                .setId(UUID.randomUUID().toString())
+                .claim(CLAIM_TYPE, TYPE_REFRESH)
+                .claim("pwv", passwordVersion)
+                .claim(CLAIM_ACCESS_JTI, accessJti)
                 .setSubject(String.valueOf(userId))
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + refreshTokenExpiration))
                 .signWith(key, SignatureAlgorithm.HS256)
                 .compact();
+    }
+
+    public boolean isRefreshToken(String token) {
+        return TYPE_REFRESH.equals(getClaims(token).get(CLAIM_TYPE, String.class));
+    }
+
+    public String getAccessJti(String token) {
+        return getClaims(token).get(CLAIM_ACCESS_JTI, String.class);
     }
 
     public boolean validateToken(String token) {

@@ -9,6 +9,7 @@ import com.example.novaledger.common.response.ApiResponse;
 import com.example.novaledger.dto.AuthResponse;
 import com.example.novaledger.dto.LoginRequest;
 import com.example.novaledger.dto.ForgotPasswordRequest;
+import com.example.novaledger.dto.RefreshTokenRequest;
 import com.example.novaledger.dto.ResetPasswordRequest;
 import com.example.novaledger.dto.ResendVerificationRequest;
 import com.example.novaledger.security.ClientIpResolver;
@@ -69,6 +70,12 @@ public class AuthController {
                 jwtTokenProvider.getAccessTokenExpirationSeconds(), cookieSecure);
 
         return ResponseEntity.ok(authResponse);
+    }
+
+    @PostMapping("/refresh")
+    @Operation(summary = "用 refresh token 換新的 access／refresh token（refresh token 只能用一次）")
+    public ResponseEntity<AuthResponse> refresh(@Valid @RequestBody RefreshTokenRequest request) {
+        return ResponseEntity.ok(authService.refresh(request.getRefreshToken()));
     }
 
     @PostMapping("/logout")

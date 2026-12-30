@@ -12,6 +12,7 @@ import com.example.novaledger.auth.repository.RoleRepository;
 import com.example.novaledger.auth.repository.TenantRepository;
 import com.example.novaledger.auth.repository.UserRepository;
 import com.example.novaledger.auth.repository.UserTenantRepository;
+import com.example.novaledger.auth.service.RedisBlacklistService;
 import com.example.novaledger.common.exception.BusinessException;
 import com.example.novaledger.common.exception.ErrorCode;
 import com.example.novaledger.common.logging.AuditAction;
@@ -54,6 +55,7 @@ public class AuthService {
     private final LoginRateLimiter loginRateLimiter;
     private final AuditLogService auditLogService;
     private final ObjectMapper objectMapper;
+    private final RedisBlacklistService redisBlacklistService;
 
     @org.springframework.beans.factory.annotation.Value("${app.base-url}")
     private String appBaseUrl;
@@ -70,7 +72,8 @@ public class AuthService {
             SystemConfigService systemConfigService,
             LoginRateLimiter loginRateLimiter,
             AuditLogService auditLogService,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            RedisBlacklistService redisBlacklistService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
@@ -83,6 +86,7 @@ public class AuthService {
         this.loginRateLimiter = loginRateLimiter;
         this.auditLogService = auditLogService;
         this.objectMapper = objectMapper;
+        this.redisBlacklistService = redisBlacklistService;
     }
 
     @AuditLog(action = "REGISTER_USER", type = AuditType.CREATE)
@@ -210,13 +214,58 @@ public class AuthService {
 
         String accessToken = jwtTokenProvider.generateAccessToken(user.getId(), user.getUsername(), tenantId, roles,
                 JwtTokenProvider.passwordVersion(user.getPassword()));
-        String refreshToken = jwtTokenProvider.generateRefreshToken(user.getId());
+        String refreshToken = jwtTokenProvider.generateRefreshToken(user.getId(),
+                JwtTokenProvider.passwordVersion(user.getPassword()), jwtTokenProvider.getJti(accessToken));
 
         // 手動寫入 Audit Log：LOGIN 無法透過 AOP 取得正確 userId，在此直接記錄
         writeLoginAuditLog(user, tenantId, ip);
 
         log.info("action=LOGIN result=SUCCESS userId={} tenantId={}", user.getId(), tenantId);
         return new AuthResponse(accessToken, refreshToken, user.getUsername());
+    }
+
+    /**
+     * 用 refresh token 換新的 access／refresh token。refresh token 只能用一次；
+     * 登出、停用、改密碼後拒絕；Redis 故障時一律拒絕。
+     */
+    public AuthResponse refresh(String refreshToken) {
+        try {
+            if (!jwtTokenProvider.validateToken(refreshToken) || !jwtTokenProvider.isRefreshToken(refreshToken)) {
+                throw new BusinessException(ErrorCode.REFRESH_TOKEN_INVALID);
+            }
+            if (redisBlacklistService.isBlacklisted(jwtTokenProvider.getAccessJti(refreshToken))) {
+                throw new BusinessException(ErrorCode.REFRESH_TOKEN_INVALID);
+            }
+
+            User user = userRepository.findById(jwtTokenProvider.getUserId(refreshToken))
+                    .filter(u -> Boolean.TRUE.equals(u.getEnabled()))
+                    .filter(u -> u.getStatus() == UserStatus.ACTIVE)
+                    .filter(u -> JwtTokenProvider.passwordVersion(u.getPassword())
+                            .equals(jwtTokenProvider.getPasswordVersion(refreshToken)))
+                    .orElseThrow(() -> new BusinessException(ErrorCode.REFRESH_TOKEN_INVALID));
+
+            if (!redisBlacklistService.markRefreshTokenUsed(jwtTokenProvider.getJti(refreshToken),
+                    jwtTokenProvider.getRemainingSeconds(refreshToken))) {
+                log.warn("action=REFRESH result=FAILED reason=TOKEN_REUSED userId={}", user.getId());
+                throw new BusinessException(ErrorCode.REFRESH_TOKEN_INVALID);
+            }
+
+            Long tenantId = userTenantRepository.findByUserId(user.getId())
+                    .stream().findFirst().map(UserTenant::getTenantId).orElse(null);
+            List<String> roles = Boolean.TRUE.equals(user.getSystemAdmin())
+                    ? List.of("ROLE_ADMIN") : List.of("ROLE_USER");
+            String pwv = JwtTokenProvider.passwordVersion(user.getPassword());
+            String newAccess = jwtTokenProvider.generateAccessToken(user.getId(), user.getUsername(), tenantId, roles, pwv);
+            String newRefresh = jwtTokenProvider.generateRefreshToken(user.getId(), pwv, jwtTokenProvider.getJti(newAccess));
+            log.info("action=REFRESH result=SUCCESS userId={}", user.getId());
+            return new AuthResponse(newAccess, newRefresh, user.getUsername());
+        } catch (BusinessException e) {
+            throw e;
+        } catch (Exception e) {
+            // 含 Redis 故障：寧可拒絕也不放行
+            log.warn("action=REFRESH result=FAILED reason={}", e.getMessage());
+            throw new BusinessException(ErrorCode.REFRESH_TOKEN_INVALID);
+        }
     }
 
     public void writeLoginAuditLog(User user, Long tenantId, String ip) {

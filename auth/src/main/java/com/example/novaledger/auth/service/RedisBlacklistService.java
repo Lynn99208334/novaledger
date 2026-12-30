@@ -13,6 +13,7 @@ import java.time.Duration;
 public class RedisBlacklistService {
 
     private static final String BLACKLIST_KEY_PREFIX = "jwt:blacklist:";
+    private static final String REFRESH_USED_KEY_PREFIX = "jwt:refresh-used:";
     private static final String BLACKLIST_VALUE = "logout";
 
     private final StringRedisTemplate stringRedisTemplate;
@@ -46,6 +47,17 @@ public class RedisBlacklistService {
             log.warn("Redis unavailable, skipping blacklist check: {}", e.getMessage());
             return false;
         }
+    }
+
+    /**
+     * refresh token 用過即作廢：第一次呼叫回 true，同一個 jti 之後都回 false。
+     * Redis 故障時直接丟例外（不降級），由呼叫端拒絕換發。
+     */
+    public boolean markRefreshTokenUsed(String jti, long remainingSeconds) {
+        Boolean first = stringRedisTemplate.opsForValue().setIfAbsent(
+                REFRESH_USED_KEY_PREFIX + jti, BLACKLIST_VALUE,
+                Duration.ofSeconds(Math.max(remainingSeconds, 1)));
+        return Boolean.TRUE.equals(first);
     }
 
     private String buildKey(String jti) {
