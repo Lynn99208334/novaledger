@@ -8,7 +8,7 @@ A multi-tenant personal finance SaaS application built with **Spring Boot 3.x Mo
 
 ## Live Demo
 
-🔗 **https://novaledger-production.up.railway.app/page/login**
+> ⏸ 線上展示（Railway）目前暫停，下列帳號僅適用於本機啟動後的內建測試資料（網址：http://localhost:8111/page/login）。
 
 | Role | Email | Password |
 |------|-------|----------|
@@ -27,7 +27,7 @@ API Documentation: `/swagger-ui.html`
 - Strict tenant isolation: every query is scoped by `tenant_id` extracted from JWT claims
 - Role-based access control: `ADMIN` / `MEMBER`
 - JWT logout with Redis blacklist — token invalidated on logout with TTL matching
-- Email verification on registration (Gmail SMTP, token expires in 15 minutes)
+- Email verification on registration (Resend HTTPS API, token expires in 15 minutes)
 - Forgot password flow with secure reset link (SHA-256 hashed tokens stored in DB)
 - Login rate limiting: 5 failures per IP → 15-minute lockout (Redis-backed)
 - AES-256 encryption for bank account numbers and credit card numbers at rest
@@ -62,7 +62,7 @@ API Documentation: `/swagger-ui.html`
 - AOP audit logging via `@AuditLog` annotation — before/after values captured, sensitive fields masked
 - Docker multi-stage build
 - CI via GitHub Actions with MySQL 8.0 + Redis 7 service containers (unit + integration tests)
-- Auto-deploy to Railway on push to `master`
+- Railway auto-deploy (currently paused)
 
 ---
 
@@ -139,7 +139,7 @@ Dedup: SHA-256(accountId + date + amount + balance) per row
 | Migration | Flyway 9.x (21 scripts, 34+ tables) |
 | Authentication | Spring Security + JJWT 0.11.5 |
 | Cache / Blacklist | Redis (Spring Data Redis) |
-| Email | Spring Boot Starter Mail (Gmail SMTP) |
+| Email | Resend HTTPS API |
 | File Detection | Apache Tika (MIME type validation) |
 | Encryption | AES-256 (javax.crypto) |
 | Logging | Logback + logstash-logback-encoder 7.4, MDC |
@@ -161,8 +161,8 @@ git clone https://github.com/your-username/novaledger.git
 cd novaledger
 
 # Create .env
-cp .env.example .env
-# Set DB_ROOT_PASSWORD, JWT_SECRET, AES_SECRET_KEY, MAIL_USERNAME, MAIL_PASSWORD in .env
+cp .env.sample .env
+# Set DB_ROOT_PASSWORD, JWT_SECRET, ACCOUNT_NUMBER_ENCRYPTION_KEY, RESEND_API_KEY in .env
 
 # Start with Docker Compose (MySQL + Redis + App)
 docker compose up --build
@@ -184,12 +184,10 @@ docker compose up --build
 |----------|-------------|
 | `DB_ROOT_PASSWORD` | MySQL root password |
 | `JWT_SECRET` | JWT signing secret (min 256-bit) |
-| `AES_SECRET_KEY` | AES-256 encryption key for sensitive fields |
+| `ACCOUNT_NUMBER_ENCRYPTION_KEY` | AES-256 encryption key for sensitive fields (32 chars) |
 | `SPRING_DATASOURCE_URL` | JDBC URL (auto-set in Docker Compose) |
-| `SPRING_REDIS_HOST` | Redis host |
-| `SPRING_REDIS_PORT` | Redis port (default: 6379) |
-| `MAIL_USERNAME` | Gmail SMTP sender address |
-| `MAIL_PASSWORD` | Gmail App Password |
+| `REDIS_URL` | Redis URL (default: `redis://localhost:6379`; set to `redis://redis:6379` in Docker Compose) |
+| `RESEND_API_KEY` | Resend API key for verification emails (optional; empty = sending fails, app still starts) |
 
 ---
 
@@ -284,4 +282,4 @@ GitHub Actions triggers on push and PR to `dev` / `master`:
 ```
 Checkout → JDK 17 (Temurin) → MySQL 8.0 service container → Redis 7 service container → mvn clean test
 ```
-Railway auto-deploys from `master` on successful push.
+Railway deployment is currently paused (2026-12-29); re-enable it before relying on auto-deploy.
