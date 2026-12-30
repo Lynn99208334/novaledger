@@ -1,7 +1,6 @@
 package com.example.novaledger.config;
 
 import com.example.novaledger.auth.jwt.JwtAuthenticationFilter;
-import com.example.novaledger.security.LoginSuccessHandler;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -15,6 +14,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
@@ -24,8 +24,6 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
-
-    private final LoginSuccessHandler loginSuccessHandler;
 
     private static final String[] PUBLIC_PATHS = {
             "/health",
@@ -56,21 +54,20 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf
                         .ignoringRequestMatchers("/api/**")
+                        // 每個請求都由 JWT 重新認證，預設策略會每次換掉 CSRF token，導致表單送不出去
+                        .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy())
                 )
+                // 登入狀態只認 JWT，不另存進 session；否則登出、停用、改密碼後 session 仍可用。
+                // HttpSession 仍由應用程式使用（目前帳本、CSRF token）
                 .sessionManagement(session ->
-                        session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_PATHS).permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/report/snapshot/**").hasRole("ADMIN")
                         .requestMatchers("/page/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
-                )
-                .formLogin(form -> form
-                        .loginPage("/page/login")
-                        .loginProcessingUrl("/login")
-                        .successHandler(loginSuccessHandler)
-                        .permitAll()
                 )
                 .logout(logout -> logout
                         .logoutSuccessUrl("/page/login?logout")

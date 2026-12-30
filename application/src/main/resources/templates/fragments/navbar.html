@@ -46,13 +46,12 @@
                id="navbarDropdown" href="#" role="button"
                data-bs-toggle="dropdown" aria-expanded="false">
                 <i class="fas fa-user fa-fw me-1"></i>
-                <span id="navUsername"></span>
+                <span id="navUsername" sec:authentication="name"></span>
             </a>
             <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
                 <li class="dropdown-item-text small text-muted">
-                    登入身分：<strong id="navUsernameDetail"></strong>
+                    登入身分：<strong id="navUsernameDetail" sec:authentication="name"></strong>
                 </li>
-                <li class="dropdown-item-text small text-muted" id="navTokenExpiry"></li>
                 <li><hr class="dropdown-divider"/></li>
                 <li>
                     <button type="button" class="dropdown-item d-flex align-items-center" id="logoutBtn">
@@ -94,13 +93,12 @@
                id="navbarDropdown" href="#" role="button"
                data-bs-toggle="dropdown" aria-expanded="false">
                 <i class="fas fa-user-shield fa-fw me-1"></i>
-                <span id="navUsername"></span>
+                <span id="navUsername" sec:authentication="name"></span>
             </a>
             <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
                 <li class="dropdown-item-text small text-muted">
-                    登入身分：<strong id="navUsernameDetail"></strong>
+                    登入身分：<strong id="navUsernameDetail" sec:authentication="name"></strong>
                 </li>
-                <li class="dropdown-item-text small text-muted" id="navTokenExpiry"></li>
                 <li><hr class="dropdown-divider"/></li>
                 <li>
                     <button type="button" class="dropdown-item d-flex align-items-center" id="logoutBtn">

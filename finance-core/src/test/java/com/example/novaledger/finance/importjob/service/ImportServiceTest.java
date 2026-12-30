@@ -75,7 +75,7 @@ class ImportServiceTest {
         ParsedRecord record1 = buildRecord(-500, "中信卡");
         ParsedRecord record2 = buildRecord(32000, "跨行轉");
 
-        when(uploadJobRepository.findByIdAndTenantId(JOB_ID, TENANT_ID))
+        when(uploadJobRepository.findWithLockByIdAndTenantId(JOB_ID, TENANT_ID))
                 .thenReturn(Optional.of(job));
         when(parsedRecordRepository.findByUploadJobIdAndTenantIdAndImportStatus(
                 JOB_ID, TENANT_ID, ImportStatus.PENDING))
@@ -104,7 +104,7 @@ class ImportServiceTest {
 
         ParsedRecord record = buildRecord(-678, "中信卡");
 
-        when(uploadJobRepository.findByIdAndTenantId(JOB_ID, TENANT_ID))
+        when(uploadJobRepository.findWithLockByIdAndTenantId(JOB_ID, TENANT_ID))
                 .thenReturn(Optional.of(job));
         when(parsedRecordRepository.findByUploadJobIdAndTenantIdAndImportStatus(
                 JOB_ID, TENANT_ID, ImportStatus.PENDING))
@@ -131,7 +131,7 @@ class ImportServiceTest {
 
         ParsedRecord record = buildRecord(49000, "跨行轉");
 
-        when(uploadJobRepository.findByIdAndTenantId(JOB_ID, TENANT_ID))
+        when(uploadJobRepository.findWithLockByIdAndTenantId(JOB_ID, TENANT_ID))
                 .thenReturn(Optional.of(job));
         when(parsedRecordRepository.findByUploadJobIdAndTenantIdAndImportStatus(
                 JOB_ID, TENANT_ID, ImportStatus.PENDING))
@@ -156,7 +156,7 @@ class ImportServiceTest {
         job.setTenantId(TENANT_ID);
         job.setAccountId(ACCOUNT_ID);
 
-        when(uploadJobRepository.findByIdAndTenantId(JOB_ID, TENANT_ID))
+        when(uploadJobRepository.findWithLockByIdAndTenantId(JOB_ID, TENANT_ID))
                 .thenReturn(Optional.of(job));
         when(parsedRecordRepository.findByUploadJobIdAndTenantIdAndImportStatus(
                 JOB_ID, TENANT_ID, ImportStatus.PENDING))

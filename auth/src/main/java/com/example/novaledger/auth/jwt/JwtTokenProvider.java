@@ -39,7 +39,16 @@ public class JwtTokenProvider {
     }
 
     public String generateAccessToken(Long userId, String username, Long tenantId, List<String> roles) {
+        return generateAccessToken(userId, username, tenantId, roles, null);
+    }
+
+    /**
+     * @param passwordVersion 密碼雜湊的指紋（{@link #passwordVersion}）；改密碼後指紋不同，舊 token 即失效
+     */
+    public String generateAccessToken(Long userId, String username, Long tenantId, List<String> roles,
+                                      String passwordVersion) {
         return Jwts.builder()
+                .claim("pwv", passwordVersion)
                 .setId(UUID.randomUUID().toString())
                 .setSubject(String.valueOf(userId))
                 .claim("username", username)
@@ -49,6 +58,21 @@ public class JwtTokenProvider {
                 .setExpiration(new Date(System.currentTimeMillis() + accessTokenExpiration))
                 .signWith(key, SignatureAlgorithm.HS256)
                 .compact();
+    }
+
+    /** 密碼雜湊的 SHA-256 前 16 碼，放進 token 用來偵測改密碼；不暴露雜湊本身。 */
+    public static String passwordVersion(String passwordHash) {
+        try {
+            byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(String.valueOf(passwordHash).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(digest, 0, 8);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public String getPasswordVersion(String token) {
+        return getClaims(token).get("pwv", String.class);
     }
 
     public Long getTenantId(String token) {

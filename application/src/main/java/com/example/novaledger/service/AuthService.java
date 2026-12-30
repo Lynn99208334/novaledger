@@ -166,7 +166,8 @@ public class AuthService {
                 .orElseThrow(() -> {
                     loginRateLimiter.recordFailure(ip);
                     log.warn("action=LOGIN result=FAILED reason=USER_NOT_FOUND email={}", request.getEmail());
-                    return new BusinessException(ErrorCode.USER_NOT_FOUND);
+                    // 與密碼錯誤回同一個錯誤碼，避免被用來試出已註冊的 Email
+                    return new BusinessException(ErrorCode.PASSWORD_INCORRECT);
                 });
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
@@ -207,7 +208,8 @@ public class AuthService {
                 ? List.of("ROLE_ADMIN")
                 : List.of("ROLE_USER");
 
-        String accessToken = jwtTokenProvider.generateAccessToken(user.getId(), user.getUsername(), tenantId, roles);
+        String accessToken = jwtTokenProvider.generateAccessToken(user.getId(), user.getUsername(), tenantId, roles,
+                JwtTokenProvider.passwordVersion(user.getPassword()));
         String refreshToken = jwtTokenProvider.generateRefreshToken(user.getId());
 
         // 手動寫入 Audit Log：LOGIN 無法透過 AOP 取得正確 userId，在此直接記錄

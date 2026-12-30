@@ -29,6 +29,9 @@ public class EndPointTest {
     @MockitoBean
     AuthContext authContext;
 
+    @MockitoBean
+    com.example.novaledger.auth.repository.UserRepository userRepository;
+
     @Test
     void health_should_pass_without_tenant_header() throws Exception {
         mockMvc.perform(get("/health"))

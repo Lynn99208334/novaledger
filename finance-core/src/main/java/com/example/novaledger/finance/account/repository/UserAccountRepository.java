@@ -1,5 +1,7 @@
 package com.example.novaledger.finance.account.repository;
 
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import com.example.novaledger.finance.account.entity.UserAccount;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -14,4 +16,7 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
 
     Optional<UserAccount> findByIdAndTenantIdAndDeletedAtIsNull(Long id, Long tenantId);
 
+    /** SELECT ... FOR UPDATE，鎖到交易結束。 */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<UserAccount> findWithLockByIdAndTenantIdAndDeletedAtIsNull(Long id, Long tenantId);
 }

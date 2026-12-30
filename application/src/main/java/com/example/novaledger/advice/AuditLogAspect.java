@@ -1,5 +1,8 @@
 package com.example.novaledger.advice;
 
+import com.example.novaledger.security.ClientIpResolver;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import com.example.novaledger.common.logging.AuditContext;
 import com.example.novaledger.common.logging.AuditLog;
 import com.example.novaledger.common.logging.AuditType;
@@ -32,6 +35,8 @@ import org.springframework.web.context.request.ServletRequestAttributes;
  * 讓 DTO 欄位上的 @Sensitive annotation 自動套用遮罩，不再手動處理 SENSITIVE_FIELDS。
  */
 @Aspect
+// 排在 @Transactional 外層：交易結束、連線歸還後才寫稽核，否則併發時連線池會被佔滿
+@Order(Ordered.LOWEST_PRECEDENCE - 1)
 @Component
 public class AuditLogAspect {
 
@@ -136,12 +141,7 @@ public class AuditLogAspect {
             ServletRequestAttributes attrs =
                     (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
             if (attrs != null) {
-                HttpServletRequest request = attrs.getRequest();
-                String forwarded = request.getHeader("X-Forwarded-For");
-                if (forwarded != null && !forwarded.isBlank()) {
-                    return forwarded.split(",")[0].trim();
-                }
-                return request.getRemoteAddr();
+                return ClientIpResolver.resolve(attrs.getRequest());
             }
         } catch (Exception ignored) {}
         return null;

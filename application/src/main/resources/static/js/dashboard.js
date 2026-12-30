@@ -139,10 +139,6 @@ async function switchTenant(tenantId) {
             return;
         }
 
-        const data = normalizeApiData(switchJson);
-        if (data && data.accessToken) localStorage.setItem('accessToken', data.accessToken);
-        if (data && data.refreshToken) localStorage.setItem('refreshToken', data.refreshToken);
-
         location.reload();
     } catch (e) {
         console.error('Tenant switch error', e);

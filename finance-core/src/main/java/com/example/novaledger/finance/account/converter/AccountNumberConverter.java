@@ -27,8 +27,12 @@ public class AccountNumberConverter implements AttributeConverter<String, String
 
     @Override
     public String convertToDatabaseColumn(String plainText) {
+        if (plainText == null) {
+            return null;
+        }
         if (encryptionService == null) {
-            return plainText;
+            // 無法加密時拒絕寫入，不可退回存明文
+            throw new IllegalStateException("AesEncryptionService 未就緒，拒絕以明文儲存帳號");
         }
         return encryptionService.encrypt(plainText);  // 明文 → 密文
     }

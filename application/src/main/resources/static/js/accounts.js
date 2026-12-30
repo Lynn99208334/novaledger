@@ -14,7 +14,10 @@ function openEditModal(btn) {
     document.getElementById('editAlias').value         = btn.dataset.accountAlias || '';
     document.getElementById('editCurrencyCode').value  = btn.dataset.currencyCode;
     document.getElementById('editBankCode').value      = btn.dataset.bankCode || '';
-    document.getElementById('editAccountNumber').value = btn.dataset.accountNumber || '';
+    const accountNumberInput = document.getElementById('editAccountNumber');
+    accountNumberInput.value = '';
+    accountNumberInput.placeholder = btn.dataset.accountNumberMasked
+        ? btn.dataset.accountNumberMasked + '（留空代表不修改）' : '';
     document.getElementById('editNotes').value         = btn.dataset.notes || '';
     new bootstrap.Modal(document.getElementById('editAccountModal')).show();
 }

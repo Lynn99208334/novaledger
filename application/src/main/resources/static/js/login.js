@@ -55,9 +55,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const data = await response.json();
 
-            localStorage.setItem("accessToken", data.accessToken);
-            localStorage.setItem("refreshToken", data.refreshToken);
-            localStorage.setItem("username", data.username);
+            // 登入狀態只靠伺服器設的 HttpOnly Cookie，憑證不存瀏覽器儲存區
 
             const payload = JSON.parse(atob(data.accessToken.split('.')[1]));
             const roles = payload.roles || [];
