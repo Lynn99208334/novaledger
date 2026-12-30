@@ -85,6 +85,7 @@ public enum ErrorCode {
     // ========================
     TRANSACTION_NOT_FOUND("TX_001", "Transaction Not Found", 404),
     TRANSACTION_SOURCE_INVALID("TX_002", "Transaction must have either accountId or creditCardId", 400),
+    TRANSACTION_CURRENCY_MISMATCH("TX_003", "Transaction currency does not match the account or card currency", 400),
 
     // ========================
     // Bank

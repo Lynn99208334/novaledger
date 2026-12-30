@@ -23,11 +23,12 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
     Optional<Transaction> findByIdAndTenantIdAndDeletedAtIsNull(Long id, Long tenantId);
 
-    @Query("SELECT COALESCE(SUM(t.totalAmount), 0) FROM Transaction t " +
+    /** 依幣別分組加總，回傳 [currencyCode, sum]；呼叫端再換算成 TWD。 */
+    @Query("SELECT t.currencyCode, SUM(t.totalAmount) FROM Transaction t " +
            "WHERE t.tenantId = :tenantId AND t.txTypeCode = :txTypeCode " +
            "AND t.transactionDate >= :from AND t.transactionDate <= :to " +
-           "AND t.deletedAt IS NULL")
-    BigDecimal sumByTenantIdAndTxTypeCodeAndDateRange(
+           "AND t.deletedAt IS NULL GROUP BY t.currencyCode")
+    List<Object[]> sumByCurrencyForTenantAndTxTypeCodeAndDateRange(
             @Param("tenantId") Long tenantId,
             @Param("txTypeCode") String txTypeCode,
             @Param("from") LocalDate from,
