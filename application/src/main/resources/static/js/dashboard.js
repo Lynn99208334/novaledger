@@ -319,7 +319,7 @@ async function loadDashboard() {
             options: pieOptions(catAmounts)
         });
 
-        document.getElementById('breakdownTable').style.display = '';
+        document.getElementById('breakdownTable').style.display = 'table';
         document.getElementById('breakdownTotal').textContent = 'TWD ' + fmt(catTotal);
         const tbody = document.getElementById('breakdownTableBody');
         tbody.innerHTML = '';
