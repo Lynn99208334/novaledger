@@ -51,7 +51,45 @@ public class ParsedRecord extends BaseTenantEntity {
     @Column(name = "dedup_key", length = 64, unique = true)
     private String dedupKey;
 
+    /** 信用卡帳單：入帳起息日 */
+    @Column(name = "posting_date")
+    private LocalDate postingDate;
+
+    /** 信用卡帳單：EXPENSE / REFUND / PAYMENT / FEE */
+    @Column(name = "line_type", length = 20)
+    private String lineType;
+
+    @Column(name = "category_id")
+    private Long categoryId;
+
+    @Column(name = "card_last4", length = 4)
+    private String cardLast4;
+
+    @Column(name = "foreign_currency", length = 10)
+    private String foreignCurrency;
+
+    @Column(name = "foreign_amount", precision = 15, scale = 2)
+    private BigDecimal foreignAmount;
+
     public ParsedRecord() {}
+
+    public LocalDate getPostingDate() { return postingDate; }
+    public void setPostingDate(LocalDate postingDate) { this.postingDate = postingDate; }
+
+    public String getLineType() { return lineType; }
+    public void setLineType(String lineType) { this.lineType = lineType; }
+
+    public Long getCategoryId() { return categoryId; }
+    public void setCategoryId(Long categoryId) { this.categoryId = categoryId; }
+
+    public String getCardLast4() { return cardLast4; }
+    public void setCardLast4(String cardLast4) { this.cardLast4 = cardLast4; }
+
+    public String getForeignCurrency() { return foreignCurrency; }
+    public void setForeignCurrency(String foreignCurrency) { this.foreignCurrency = foreignCurrency; }
+
+    public BigDecimal getForeignAmount() { return foreignAmount; }
+    public void setForeignAmount(BigDecimal foreignAmount) { this.foreignAmount = foreignAmount; }
 
     public Long getUploadJobId() { return uploadJobId; }
     public void setUploadJobId(Long uploadJobId) { this.uploadJobId = uploadJobId; }

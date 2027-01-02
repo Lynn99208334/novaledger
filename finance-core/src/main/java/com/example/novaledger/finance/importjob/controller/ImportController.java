@@ -6,6 +6,7 @@ import com.example.novaledger.finance.importjob.dto.ImportSummary;
 import com.example.novaledger.finance.importjob.dto.JobStatusResponse;
 import com.example.novaledger.finance.importjob.dto.UploadJobResponse;
 import com.example.novaledger.finance.importjob.service.ImportService;
+import com.example.novaledger.finance.importjob.statement.service.CardStatementUploadService;
 import com.example.novaledger.finance.importrecord.dto.ParsedRecordErrorResponse;
 import com.example.novaledger.finance.importrecord.dto.ParsedRecordPreviewResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -25,9 +26,12 @@ public class ImportController {
 
     private final ImportService importService;
     private final AuthContext authContext;
+    private final CardStatementUploadService cardStatementUploadService;
 
-    public ImportController(ImportService importService, AuthContext authContext) {
+    public ImportController(ImportService importService, AuthContext authContext,
+                            CardStatementUploadService cardStatementUploadService) {
         this.importService = importService;
+        this.cardStatementUploadService = cardStatementUploadService;
         this.authContext = authContext;
     }
 
@@ -45,6 +49,17 @@ public class ImportController {
         UploadJobResponse response = importService.createUploadJob(
                 file, jobType, bankCode, accountId, tenantId, userId);
         return ResponseEntity.ok(ApiResponse.ok(response));
+    }
+
+    @Operation(summary = "上傳信用卡 PDF 帳單", description = "記到指定信用卡；核對不符時 job 狀態為 FAILED")
+    @PostMapping(value = "/card-statement", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<UploadJobResponse>> uploadCardStatement(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam("creditCardId") Long creditCardId) {
+        Long tenantId = authContext.getCurrentTenantId();
+        Long userId = authContext.getCurrentUserId();
+        return ResponseEntity.ok(ApiResponse.ok(
+                cardStatementUploadService.upload(file, creditCardId, tenantId, userId)));
     }
 
     @Operation(summary = "確認匯入", description = "將 PENDING 的解析記錄寫入交易")

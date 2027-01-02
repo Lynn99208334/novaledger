@@ -13,6 +13,7 @@ import com.example.novaledger.finance.importjob.entity.UploadJob;
 import com.example.novaledger.finance.importjob.parser.ParserRegistry;
 import com.example.novaledger.finance.importjob.util.MimeTypeValidator;
 import com.example.novaledger.finance.importjob.repository.UploadJobRepository;
+import com.example.novaledger.finance.importjob.statement.service.CardStatementRecordingService;
 import com.example.novaledger.finance.importrecord.dto.ParsedRecordErrorResponse;
 import com.example.novaledger.finance.importrecord.dto.ParsedRecordPreviewResponse;
 import com.example.novaledger.finance.importrecord.entity.ParsedRecord;
@@ -44,6 +45,7 @@ public class ImportService {
     private final MimeTypeValidator mimeTypeValidator;
     private final ImportJobProcessor importJobProcessor;
     private final UserAccountRepository userAccountRepository;
+    private final CardStatementRecordingService cardStatementRecordingService;
 
     public ImportService(UploadJobRepository uploadJobRepository,
                          ParsedRecordRepository parsedRecordRepository,
@@ -51,7 +53,8 @@ public class ImportService {
                          TransactionService transactionService,
                          MimeTypeValidator mimeTypeValidator,
                          ImportJobProcessor importJobProcessor,
-                         UserAccountRepository userAccountRepository) {
+                         UserAccountRepository userAccountRepository,
+                         CardStatementRecordingService cardStatementRecordingService) {
         this.uploadJobRepository = uploadJobRepository;
         this.parsedRecordRepository = parsedRecordRepository;
         this.parserRegistry = parserRegistry;
@@ -59,6 +62,7 @@ public class ImportService {
         this.mimeTypeValidator = mimeTypeValidator;
         this.importJobProcessor = importJobProcessor;
         this.userAccountRepository = userAccountRepository;
+        this.cardStatementRecordingService = cardStatementRecordingService;
     }
 
     // 不加 @Transactional：job 要先 commit，背景執行緒才查得到
@@ -124,6 +128,14 @@ public class ImportService {
         if (pendingRecords.isEmpty()) {
             log.info("action=CONFIRM_IMPORT result=SKIPPED reason=NO_PENDING_RECORDS jobId={}", jobId);
             return new ImportSummary(jobId, 0, 0);
+        }
+
+        if (job.getCreditCardId() != null) {
+            CardStatementRecordingService.Result result =
+                    cardStatementRecordingService.confirm(job, pendingRecords, tenantId, userId);
+            log.info("action=CONFIRM_IMPORT result=SUCCESS jobId={} importedCount={} skippedCount={}",
+                    jobId, result.imported(), result.duplicates());
+            return new ImportSummary(jobId, result.imported(), result.duplicates());
         }
 
         int importedCount = 0;

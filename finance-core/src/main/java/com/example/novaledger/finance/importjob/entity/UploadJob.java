@@ -50,7 +50,32 @@ public class UploadJob extends BaseTenantEntity {
     @Column(name = "account_id")
     private Long accountId;
 
+    @Column(name = "credit_card_id")
+    private Long creditCardId;
+
+    /** 帳單月份，yyyy-MM */
+    @Column(name = "statement_month", length = 7)
+    private String statementMonth;
+
+    @Column(name = "statement_total", precision = 15, scale = 2)
+    private java.math.BigDecimal statementTotal;
+
+    @Column(name = "reconciled")
+    private Boolean reconciled;
+
     public UploadJob() {}
+
+    public Long getCreditCardId() { return creditCardId; }
+    public void setCreditCardId(Long creditCardId) { this.creditCardId = creditCardId; }
+
+    public String getStatementMonth() { return statementMonth; }
+    public void setStatementMonth(String statementMonth) { this.statementMonth = statementMonth; }
+
+    public java.math.BigDecimal getStatementTotal() { return statementTotal; }
+    public void setStatementTotal(java.math.BigDecimal statementTotal) { this.statementTotal = statementTotal; }
+
+    public Boolean getReconciled() { return reconciled; }
+    public void setReconciled(Boolean reconciled) { this.reconciled = reconciled; }
 
     public Long getCreatedBy() { return createdBy; }
     public void setCreatedBy(Long createdBy) { this.createdBy = createdBy; }
