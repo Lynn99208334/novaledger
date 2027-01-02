@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 依關鍵字把消費摘要歸到預設分類，跟銀行無關。規則在 resources/category-keywords.txt。
- * 比對前先去掉「連加＊」這類支付前綴；多個關鍵字符合時取最長的；比對不到歸「其他支出」。
+ * 比對前先去掉「連加＊」這類支付前綴和空白；多個關鍵字符合時取最長的；比對不到歸「其他支出」。
  */
 @Component
 public class CategoryClassifier {
@@ -44,7 +44,7 @@ public class CategoryClassifier {
         if (description == null || description.isBlank()) {
             return FALLBACK;
         }
-        String text = stripPaymentPrefix(normalize(description));
+        String text = removeSpaces(stripPaymentPrefix(normalize(description)));
         Rule best = null;
         for (Rule rule : rules) {
             if (text.contains(rule.keyword()) && (best == null || rule.keyword().length() > best.keyword().length())) {
@@ -56,6 +56,11 @@ public class CategoryClassifier {
 
     private static String normalize(String s) {
         return Normalizer.normalize(s, Normalizer.Form.NFKC).toUpperCase(Locale.ROOT).strip();
+    }
+
+    /** OCR 常把店名拆開（「I K E A」），比對時摘要和關鍵字都不看空白。 */
+    private static String removeSpaces(String s) {
+        return s.replaceAll("\\s+", "");
     }
 
     /** 「連加＊全家」→「全家」；OCR 把＊讀錯時（「連加雅全家」），已知前綴後面多出的一個雜字也去掉。 */
@@ -89,7 +94,7 @@ public class CategoryClassifier {
                     continue;
                 }
                 for (String keyword : parts[1].split(",")) {
-                    String k = normalize(keyword);
+                    String k = removeSpaces(normalize(keyword));
                     if (!k.isEmpty()) {
                         list.add(new Rule(parts[0].strip(), k));
                     }

@@ -24,6 +24,28 @@ class CategoryClassifierTest {
     }
 
     @Test
+    void should_classify_chains_and_generic_shop_words() {
+        assertThat(classifier.classify("連加＊Coupang")).isEqualTo("購物");
+        assertThat(classifier.classify("某某超市")).isEqualTo("購物");
+        assertThat(classifier.classify("POYA 寶雅")).isEqualTo("購物");
+        assertThat(classifier.classify("某某購物中心")).isEqualTo("購物");
+        assertThat(classifier.classify("拉亞漢堡")).isEqualTo("飲食");
+        assertThat(classifier.classify("麥味登線上點餐")).isEqualTo("飲食");
+        assertThat(classifier.classify("某某食堂")).isEqualTo("飲食");
+        assertThat(classifier.classify("城市車旅")).isEqualTo("交通");
+        assertThat(classifier.classify("某某汽車客運")).isEqualTo("交通");
+        assertThat(classifier.classify("寶島眼鏡")).isEqualTo("醫療健康");
+        assertThat(classifier.classify("連加＊Coupana9")).isEqualTo("購物");
+        assertThat(classifier.classify("電信297")).isEqualTo("居家生活");
+    }
+
+    @Test
+    void should_match_when_ocr_splits_a_name_with_spaces() {
+        assertThat(classifier.classify("連加＊I K E A宜家家居")).isEqualTo("購物");
+        assertThat(classifier.classify("OPE N錢包統一超 商")).isEqualTo("飲食");
+    }
+
+    @Test
     void should_ignore_payment_prefix_before_matching() {
         assertThat(classifier.classify("連加＊全家便利商店")).isEqualTo("飲食");
         assertThat(classifier.classify("街口電支*蝦皮購物")).isEqualTo("購物");
