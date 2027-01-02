@@ -32,6 +32,9 @@ class ImportControllerTest {
     private AuthContext authContext;
 
     @MockitoBean
+    private com.example.novaledger.finance.importjob.statement.service.CardStatementPreviewService cardStatementPreviewService;
+
+    @MockitoBean
     private com.example.novaledger.finance.importjob.statement.service.CardStatementUploadService cardStatementUploadService;
 
     @Test

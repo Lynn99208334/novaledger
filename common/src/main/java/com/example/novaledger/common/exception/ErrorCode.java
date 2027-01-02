@@ -84,6 +84,7 @@ public enum ErrorCode {
     IMPORT_PDF_UNSUPPORTED("IMPORT_012", "Cannot recognize this PDF as a supported card statement", 400),
     IMPORT_PDF_OCR_UNAVAILABLE("IMPORT_013", "OCR engine is not available", 500),
     IMPORT_CARD_LAST4_MISMATCH("IMPORT_014", "Card number in the statement does not match the selected credit card", 400),
+    IMPORT_RECORD_INVALID("IMPORT_016", "Record cannot be edited or the values are invalid", 400),
     IMPORT_PDF_ONLY("IMPORT_015", "Only .pdf files are supported for card statements", 400),
 
     // ========================

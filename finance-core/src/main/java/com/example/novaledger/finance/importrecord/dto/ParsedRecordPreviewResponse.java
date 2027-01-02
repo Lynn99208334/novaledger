@@ -12,6 +12,10 @@ public class ParsedRecordPreviewResponse {
     private BigDecimal balance;
     private String currencyCode;
     private String importStatus;
+    // 信用卡帳單才有
+    private String lineType;
+    private Long categoryId;
+    private LocalDate postingDate;
 
     public ParsedRecordPreviewResponse(Long recordId, Integer rowNumber,
                                        LocalDate transactionDate, String description,
@@ -26,6 +30,17 @@ public class ParsedRecordPreviewResponse {
         this.currencyCode = currencyCode;
         this.importStatus = importStatus;
     }
+
+    public ParsedRecordPreviewResponse withCardStatement(String lineType, Long categoryId, LocalDate postingDate) {
+        this.lineType = lineType;
+        this.categoryId = categoryId;
+        this.postingDate = postingDate;
+        return this;
+    }
+
+    public String getLineType() { return lineType; }
+    public Long getCategoryId() { return categoryId; }
+    public LocalDate getPostingDate() { return postingDate; }
 
     public Long getRecordId() { return recordId; }
     public Integer getRowNumber() { return rowNumber; }

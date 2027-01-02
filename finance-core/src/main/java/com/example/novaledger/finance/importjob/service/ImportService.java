@@ -220,7 +220,7 @@ public class ImportService {
                         r.getBalance(),
                         r.getCurrencyCode(),
                         r.getImportStatus().name()
-                ))
+                ).withCardStatement(r.getLineType(), r.getCategoryId(), r.getPostingDate()))
                 .toList();
     }
 

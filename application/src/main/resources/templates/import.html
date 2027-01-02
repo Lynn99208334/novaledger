@@ -12,6 +12,43 @@
             <li class="breadcrumb-item active">匯入對帳單</li>
         </ol>
 
+        <!-- 信用卡 PDF 帳單（可一次多份） -->
+        <div class="card mb-4" id="cardStmtCard">
+            <div class="card-header">
+                <i class="fas fa-credit-card me-1"></i> 信用卡 PDF 帳單（可一次多份）
+            </div>
+            <div class="card-body">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">記到哪張信用卡 <span class="text-danger">*</span></label>
+                        <select class="form-select" id="stmtCardSelect"><option value="">請選擇信用卡...</option></select>
+                        <div class="form-text">帳單明細的卡號末四碼須與所選的卡一致。若只匯入部分月份，請先在信用卡頁把「目前已使用金額」設成匯入前的欠款。</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">選擇 PDF 檔（可多選，每份上限 10MB）</label>
+                        <input type="file" class="form-control" id="stmtFiles" accept=".pdf" multiple />
+                    </div>
+                </div>
+                <button type="button" class="btn btn-primary" id="stmtUploadBtn">
+                    <i class="fas fa-cloud-upload-alt me-1"></i> 開始解析
+                </button>
+                <div class="form-text mt-2" id="stmtHint">每份需 OCR 辨識店名，請耐心等候；一份失敗不影響其他份。</div>
+                <div class="table-responsive mt-3 d-none" id="stmtResultWrap">
+                    <table class="table table-bordered table-sm align-middle mb-2">
+                        <thead class="table-light">
+                        <tr><th>檔名</th><th>結果</th><th>筆數</th><th></th></tr>
+                        </thead>
+                        <tbody id="stmtFileRows"></tbody>
+                    </table>
+                    <div class="d-flex justify-content-end">
+                        <button type="button" class="btn btn-success" id="stmtConfirmAllBtn" disabled>
+                            <i class="fas fa-check me-1"></i> 全部確認匯入
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Step 1：上傳區 -->
         <div class="card mb-4" id="uploadCard">
             <div class="card-header">
@@ -151,6 +188,7 @@
 
 <th:block th:fragment="pagejs">
     <script th:src="@{/js/import.js}"></script>
+    <script th:src="@{/js/card-statement-import.js}"></script>
 </th:block>
 
 </html>
