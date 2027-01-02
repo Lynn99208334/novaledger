@@ -80,6 +80,9 @@ public enum ErrorCode {
     IMPORT_JOB_NOT_FOUND("IMPORT_007", "Import job not found", 404),
     IMPORT_HTML_PARSE_FAILED("IMPORT_008", "Failed to parse HTML-based XLS file", 500),
     IMPORT_ACCOUNT_MISMATCH("IMPORT_010", "Account number in file does not match the selected account", 400),
+    IMPORT_PDF_ENCRYPTED("IMPORT_011", "Password-protected PDF statements are not supported", 400),
+    IMPORT_PDF_UNSUPPORTED("IMPORT_012", "Cannot recognize this PDF as a supported card statement", 400),
+    IMPORT_PDF_OCR_UNAVAILABLE("IMPORT_013", "OCR engine is not available", 500),
 
     // ========================
     // Transaction
