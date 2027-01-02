@@ -36,6 +36,12 @@
 
         <div id="dashboardContent">
 
+            <!-- 月份選擇：收支與分類依所選月份顯示（總資產固定為目前） -->
+            <div class="d-flex align-items-center mb-3">
+                <label for="monthPicker" class="me-2 fw-bold">檢視月份</label>
+                <input type="month" id="monthPicker" class="form-control form-control-sm w-auto">
+            </div>
+
             <!-- Row 1：三張摘要卡片 -->
             <div class="row g-3 mb-4">
                 <div class="col-xl-4 col-md-6">
@@ -55,7 +61,7 @@
                     <div class="card h-100 card-border-success">
                         <div class="card-body">
                             <div class="d-flex align-items-center justify-content-between mb-2">
-                                <div class="text-xs text-uppercase text-muted fw-bold">本月收入</div>
+                                <div class="text-xs text-uppercase text-muted fw-bold"><span class="month-label">本月</span>收入</div>
                                 <i class="fas fa-arrow-up fa-lg text-success opacity-50"></i>
                             </div>
                             <div class="h4 mb-0 fw-bold text-success" id="monthlyIncome">—</div>
@@ -67,7 +73,7 @@
                     <div class="card h-100 card-border-danger">
                         <div class="card-body">
                             <div class="d-flex align-items-center justify-content-between mb-2">
-                                <div class="text-xs text-uppercase text-muted fw-bold">本月支出</div>
+                                <div class="text-xs text-uppercase text-muted fw-bold"><span class="month-label">本月</span>支出</div>
                                 <i class="fas fa-arrow-down fa-lg text-danger opacity-50"></i>
                             </div>
                             <div class="h4 mb-0 fw-bold text-danger" id="monthlyExpense">—</div>
@@ -110,7 +116,7 @@
                         </div>
                         <div class="card-body p-2">
                             <div id="noBreakdownMsg" class="text-center text-muted py-4 d-none-init">
-                                本月尚無支出記錄
+                                <span class="month-label">本月</span>尚無支出記錄
                             </div>
                             <canvas id="categoryPieChart"></canvas>
                         </div>
@@ -120,7 +126,7 @@
                 <div class="col-xl-3 col-md-6">
                     <div class="card h-100">
                         <div class="card-header fw-semibold">
-                            <i class="fas fa-chart-bar me-1"></i> 本月收支比較
+                            <i class="fas fa-chart-bar me-1"></i> <span class="month-label">本月</span>收支比較
                         </div>
                         <div class="card-body p-2">
                             <canvas id="incomeExpenseBarChart"></canvas>
@@ -131,7 +137,7 @@
                 <div class="col-xl-3 col-md-6">
                     <div class="card h-100">
                         <div class="card-header fw-semibold">
-                            <i class="fas fa-balance-scale me-1"></i> 本月收支淨額
+                            <i class="fas fa-balance-scale me-1"></i> <span class="month-label">本月</span>收支淨額
                         </div>
                         <div class="card-body p-2 d-flex flex-column align-items-center justify-content-center">
                             <canvas id="netBarChart"></canvas>
@@ -146,11 +152,11 @@
                 <div class="col-12">
                     <div class="card mb-4">
                         <div class="card-header fw-semibold">
-                            <i class="fas fa-list me-1"></i> 本月支出分類明細
+                            <i class="fas fa-list me-1"></i> <span class="month-label">本月</span>支出分類明細
                         </div>
                         <div class="card-body p-0">
                             <div id="noBreakdownTable" class="text-center text-muted py-4 d-none-init">
-                                本月尚無支出記錄
+                                <span class="month-label">本月</span>尚無支出記錄
                             </div>
 
                             <table class="table table-hover mb-0 d-none-init" id="breakdownTable">
