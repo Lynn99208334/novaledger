@@ -120,4 +120,46 @@ class RefreshTokenIntegrationTest {
 
         assertThat(refresh(refreshToken)).isEqualTo(401);
     }
+
+    @Autowired
+    private com.example.novaledger.service.AdminUserService adminUserService;
+
+    @Test
+    void should_return_401_when_refresh_token_from_before_disable_used_after_reenable() throws Exception {
+        disableThenEnable();
+
+        assertThat(refresh(refreshToken)).isEqualTo(401);
+    }
+
+    @Test
+    void should_return_401_when_access_token_from_before_disable_used_after_reenable() throws Exception {
+        disableThenEnable();
+
+        int status = mockMvc.perform(get("/api/tenants/my").header("Authorization", "Bearer " + accessToken))
+                .andReturn().getResponse().getStatus();
+        assertThat(status).isEqualTo(401);
+    }
+
+    @Test
+    void should_login_normally_when_reenabled_after_disable() throws Exception {
+        disableThenEnable();
+
+        String body = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + EMAIL + "\",\"password\":\"password123\"}"))
+                .andReturn().getResponse().getContentAsString();
+        String newAccess = JsonPath.read(body, "$.accessToken");
+        int status = mockMvc.perform(get("/api/tenants/my").header("Authorization", "Bearer " + newAccess))
+                .andReturn().getResponse().getStatus();
+        assertThat(status).isEqualTo(200);
+    }
+
+    /** 測試帳號是系統管理員、不能停用，先暫時改成一般使用者（測試交易會 rollback）。 */
+    private void disableThenEnable() {
+        User user = userRepository.findByEmail(EMAIL).orElseThrow();
+        user.setSystemAdmin(false);
+        userRepository.saveAndFlush(user);
+        adminUserService.disableUser(user.getId());
+        adminUserService.enableUser(user.getId());
+    }
 }

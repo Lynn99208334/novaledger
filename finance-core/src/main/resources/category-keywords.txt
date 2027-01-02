@@ -1,0 +1,11 @@
+# 預設分類的關鍵字規則（PAC-199）。格式：分類名稱<Tab>關鍵字，以逗號分隔。
+# 比對前摘要會轉半形、轉大寫；多個關鍵字都符合時，取最長的那個。
+# OCR 會把相近的字讀錯，所以盡量用英文店名或兩個字以上的詞。
+# 比對不到的歸「其他支出」（不在這個檔案裡）。
+飲食	全家,7-ELEVEN,7ELEVEN,統一超商,萊爾富,OK超商,麥當勞,肯德基,摩斯漢堡,星巴克,STARBUCKS,路易莎,85度C,八方雲集,壽司郎,爭鮮,王品,瓦城,鼎泰豐,FOODPANDA,UBER EATS,UBEREATS,餐廳,餐飲,飲料,咖啡,便當,早餐,小吃,火鍋,燒肉,拉麵,手搖,清心福全,五十嵐,大苑子,可不可,迷客夏,麵包,烘焙,超商,拉亞漢堡,麥味登,QBURGER,頂呱呱,胖老爹,春水堂,50嵐,麻古,先喝道,藏壽司,金色三麥,點水樓,優食,食堂,料理,鐵板燒,漢堡,麵食,麵館,牛排,居酒屋,甜品,冰品,鬆餅,茶坊,茶飲,糕餅,豆漿,鹽水雞,麻辣燙,KFC,鍋物,餐館,餐盒,魯肉飯,排骨,麵線,蔥抓餅,豆花,海鮮,西瓜汁,EZTABLE
+交通	ETAG,遠通,高鐵,台鐵,臺鐵,悠遊卡,一卡通,捷運,中油,台塑石化,加油,停車,UBER,LINE TAXI,台灣大車隊,長榮航空,中華航空,華航,星宇航空,台灣虎航,計程車,客運,統聯,停車場,PARKING,城市車旅,台灣聯通,普客二四,UTAGGO,監理,55688
+購物	蝦皮,SHOPEE,MOMO,富邦媒體,PCHOME,博客來,YAHOO,淘寶,TAOBAO,AMAZON,全聯,家樂福,大潤發,COSTCO,好市多,IKEA,UNIQLO,優衣庫,ZARA,誠品,屈臣氏,康是美,新光三越,遠東SOGO,SOGO,微風,百貨,APPLE STORE,COUPANG,酷澎,寶雅,POYA,超市,美廉社,購物中心,商場,廣場,LALAPORT,宜家家居,迪卡儂,LOPIA,READMOO,書城,COUPAN,松本清,蘋果電腦
+居家生活	水費,電費,瓦斯,台灣電力,台電,自來水,中華電信,遠傳,台灣大哥大,亞太電信,管理費,房租,特力屋,HOLA,宜得利,NITORI,網路費,電信,特力集團
+娛樂	威秀,國賓影城,秀泰,電影,KTV,錢櫃,好樂迪,STEAM,PLAYSTATION,NINTENDO,任天堂,KKDAY,KLOOK,AGODA,BOOKING,TRIP.COM,飯店,旅行社,博物館,旅館,牧場,樂園
+醫療健康	醫院,診所,牙醫,藥局,大樹藥局,杏一,WORLD GYM,健身,眼科,皮膚科,眼鏡
+訂閱服務	NETFLIX,SPOTIFY,YOUTUBE,DISNEY,OPENAI,CHATGPT,APPLE.COM/BILL,ICLOUD,GOOGLE ONE,GOOGLE *,MICROSOFT,ADOBE,NOTION,GITHUB,ANTHROPIC,CLAUDE.AI,DROPBOX,AMAZON PRIME,KKBOX,HBO

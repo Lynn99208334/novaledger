@@ -13,6 +13,7 @@ import com.example.novaledger.finance.importjob.entity.UploadJob;
 import com.example.novaledger.finance.importjob.parser.ParserRegistry;
 import com.example.novaledger.finance.importjob.util.MimeTypeValidator;
 import com.example.novaledger.finance.importjob.repository.UploadJobRepository;
+import com.example.novaledger.finance.importjob.statement.service.CardStatementRecordingService;
 import com.example.novaledger.finance.importrecord.dto.ParsedRecordErrorResponse;
 import com.example.novaledger.finance.importrecord.dto.ParsedRecordPreviewResponse;
 import com.example.novaledger.finance.importrecord.entity.ParsedRecord;
@@ -27,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import com.example.novaledger.finance.importjob.util.CardPaymentDetector;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -44,6 +46,7 @@ public class ImportService {
     private final MimeTypeValidator mimeTypeValidator;
     private final ImportJobProcessor importJobProcessor;
     private final UserAccountRepository userAccountRepository;
+    private final CardStatementRecordingService cardStatementRecordingService;
 
     public ImportService(UploadJobRepository uploadJobRepository,
                          ParsedRecordRepository parsedRecordRepository,
@@ -51,7 +54,8 @@ public class ImportService {
                          TransactionService transactionService,
                          MimeTypeValidator mimeTypeValidator,
                          ImportJobProcessor importJobProcessor,
-                         UserAccountRepository userAccountRepository) {
+                         UserAccountRepository userAccountRepository,
+                         CardStatementRecordingService cardStatementRecordingService) {
         this.uploadJobRepository = uploadJobRepository;
         this.parsedRecordRepository = parsedRecordRepository;
         this.parserRegistry = parserRegistry;
@@ -59,6 +63,7 @@ public class ImportService {
         this.mimeTypeValidator = mimeTypeValidator;
         this.importJobProcessor = importJobProcessor;
         this.userAccountRepository = userAccountRepository;
+        this.cardStatementRecordingService = cardStatementRecordingService;
     }
 
     // 不加 @Transactional：job 要先 commit，背景執行緒才查得到
@@ -126,10 +131,20 @@ public class ImportService {
             return new ImportSummary(jobId, 0, 0);
         }
 
+        if (job.getCreditCardId() != null) {
+            CardStatementRecordingService.Result result =
+                    cardStatementRecordingService.confirm(job, pendingRecords, tenantId, userId);
+            log.info("action=CONFIRM_IMPORT result=SUCCESS jobId={} importedCount={} skippedCount={}",
+                    jobId, result.imported(), result.duplicates());
+            return new ImportSummary(jobId, result.imported(), result.duplicates());
+        }
+
         int importedCount = 0;
         for (ParsedRecord record : pendingRecords) {
-            String txTypeCode = record.getAmount().compareTo(BigDecimal.ZERO) < 0
-                    ? "EXPENSE" : "INCOME";
+            boolean debit = record.getAmount().compareTo(BigDecimal.ZERO) < 0;
+            // 扣信用卡費視為轉帳：帳戶餘額減少，但不算支出（明細由信用卡帳單記），也不帶 creditCardId 避免欠款重複扣
+            String txTypeCode = !debit ? "INCOME"
+                    : CardPaymentDetector.isCardPayment(record.getDescription()) ? "TRANSFER_OUT" : "EXPENSE";
             BigDecimal totalAmount = record.getAmount().abs();
 
             Transaction tx = new Transaction();
@@ -208,7 +223,7 @@ public class ImportService {
                         r.getBalance(),
                         r.getCurrencyCode(),
                         r.getImportStatus().name()
-                ))
+                ).withCardStatement(r.getLineType(), r.getCategoryId(), r.getPostingDate()))
                 .toList();
     }
 

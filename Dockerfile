@@ -30,9 +30,13 @@ COPY finance-core/src finance-core/src
 RUN ./mvnw package -DskipTests -Dskip.npm=true -B
 
 # ---- Run Stage ----
-FROM eclipse-temurin:17-jre-jammy
+FROM eclipse-temurin:17-jre-noble
 
 WORKDIR /app
+
+# 信用卡帳單匯入用 tesseract 做文字辨識（繁中語言檔）
+RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-chi-tra && \
+    rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /app/application/target/novaledger.jar app.jar
 

@@ -13,6 +13,7 @@ public class DashboardSummaryResponse {
     private BigDecimal monthlyExpense;
     private List<CategoryBreakdownItem> categoryBreakdown;
     private boolean hasAccounts;
+    private String month;                                  // 收支與分類所屬月份（yyyy-MM）
 
     public Map<String, BigDecimal> getTotalAssetsByCurrency() { return totalAssetsByCurrency; }
     public void setTotalAssetsByCurrency(Map<String, BigDecimal> totalAssetsByCurrency) { this.totalAssetsByCurrency = totalAssetsByCurrency; }
@@ -34,4 +35,7 @@ public class DashboardSummaryResponse {
 
     public boolean isHasAccounts() { return hasAccounts; }
     public void setHasAccounts(boolean hasAccounts) { this.hasAccounts = hasAccounts; }
+
+    public String getMonth() { return month; }
+    public void setMonth(String month) { this.month = month; }
 }

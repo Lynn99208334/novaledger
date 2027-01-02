@@ -45,6 +45,7 @@ public class AdminUserService {
         }
         user.setStatus(UserStatus.SUSPENDED);
         user.setEnabled(false);
+        user.incrementTokenVersion();
         return AdminUserDto.from(userRepository.save(user));
     }
 

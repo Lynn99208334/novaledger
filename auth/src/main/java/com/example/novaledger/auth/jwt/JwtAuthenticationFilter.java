@@ -170,7 +170,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
         return userRepository.findById(userId)
                 .filter(u -> Boolean.TRUE.equals(u.getEnabled()))
-                .filter(u -> pwv.equals(JwtTokenProvider.passwordVersion(u.getPassword())))
+                .filter(u -> pwv.equals(u.tokenFingerprint()))
                 .isPresent();
     }
 

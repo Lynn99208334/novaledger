@@ -222,7 +222,8 @@ async function loadAccountCards() {
 async function loadDashboard() {
     resetDashboardView();
     try {
-        const res = await apiFetch('/api/dashboard/summary');
+        const monthValue = document.getElementById('monthPicker').value;
+        const res = await apiFetch('/api/dashboard/summary' + (monthValue ? '?month=' + encodeURIComponent(monthValue) : ''));
         if (!res) return;
 
         const json = await res.json();
@@ -240,6 +241,14 @@ async function loadDashboard() {
             return;
         }
 
+        if (data.month) {
+            const picker = document.getElementById('monthPicker');
+            picker.value = data.month;
+            const now = new Date();
+            picker.max = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+            const label = data.month === picker.max ? '本月' : data.month + ' ';
+            document.querySelectorAll('.month-label').forEach(el => { el.textContent = label; });
+        }
         document.getElementById('totalAssetsInTwd').textContent = 'TWD ' + fmt(data.totalAssetsInTwd);
         const byCurrency = data.totalAssetsByCurrency || {};
         document.getElementById('assetsByCurrency').textContent =
@@ -310,7 +319,7 @@ async function loadDashboard() {
             options: pieOptions(catAmounts)
         });
 
-        document.getElementById('breakdownTable').style.display = '';
+        document.getElementById('breakdownTable').style.display = 'table';
         document.getElementById('breakdownTotal').textContent = 'TWD ' + fmt(catTotal);
         const tbody = document.getElementById('breakdownTableBody');
         tbody.innerHTML = '';
@@ -329,5 +338,6 @@ async function loadDashboard() {
 
 document.addEventListener('DOMContentLoaded', async () => {
     await loadTenantSwitcher();
+    document.getElementById('monthPicker').addEventListener('change', loadDashboard);
     await loadDashboard();
 });

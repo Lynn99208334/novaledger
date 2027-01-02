@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -50,7 +51,21 @@ public class DashboardService {
         this.currencyConverter = currencyConverter;
     }
 
+    /** 查詢區間：未指定月份＝本月（到今天）；過去月份＝整月；未來月份視同本月。 */
+    record MonthRange(YearMonth month, LocalDate from, LocalDate to) {
+        static MonthRange of(YearMonth requested, LocalDate today) {
+            YearMonth current = YearMonth.from(today);
+            YearMonth month = (requested == null || requested.isAfter(current)) ? current : requested;
+            LocalDate to = month.equals(current) ? today : month.atEndOfMonth();
+            return new MonthRange(month, month.atDay(1), to);
+        }
+    }
+
     public DashboardSummaryResponse getDashboardSummary(Long tenantId) {
+        return getDashboardSummary(tenantId, null);
+    }
+
+    public DashboardSummaryResponse getDashboardSummary(Long tenantId, YearMonth requestedMonth) {
         DashboardSummaryResponse response = new DashboardSummaryResponse();
 
         List<Long> dashboardTenantIds = resolveDashboardTenantIds(tenantId);
@@ -83,8 +98,10 @@ public class DashboardService {
         response.setAssetsByTwd(assetsByTwd);
 
         // 4. 本月收支
-        LocalDate firstDayOfMonth = LocalDate.now().withDayOfMonth(1);
-        LocalDate today = LocalDate.now();
+        MonthRange range = MonthRange.of(requestedMonth, LocalDate.now());
+        LocalDate firstDayOfMonth = range.from();
+        LocalDate today = range.to();
+        response.setMonth(range.month().toString());
 
         BigDecimal income = sumTransactionsByTenantIds(
                 dashboardTenantIds,

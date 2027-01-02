@@ -31,6 +31,12 @@ class ImportControllerTest {
     @MockitoBean
     private AuthContext authContext;
 
+    @MockitoBean
+    private com.example.novaledger.finance.importjob.statement.service.CardStatementPreviewService cardStatementPreviewService;
+
+    @MockitoBean
+    private com.example.novaledger.finance.importjob.statement.service.CardStatementUploadService cardStatementUploadService;
+
     @Test
     @DisplayName("上傳合法 csv 檔案 → 回 200，jobId 存在")
     void uploadFile_validCsv_returns200() throws Exception {

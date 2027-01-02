@@ -92,6 +92,8 @@ class ImportUploadProcessingTest {
         context.register(AsyncConfig.class);
         context.registerBean(UploadJobRepository.class, () -> uploadJobRepository);
         context.registerBean(UserAccountRepository.class, () -> userAccountRepository);
+        context.registerBean(com.example.novaledger.finance.importjob.statement.service.CardStatementRecordingService.class,
+                () -> mock(com.example.novaledger.finance.importjob.statement.service.CardStatementRecordingService.class));
         context.registerBean(FileParserService.class, () -> fileParserService);
         context.registerBean(TransactionTemplate.class, () -> transactionTemplate);
         context.registerBean(UploadFileRepository.class, () -> mock(UploadFileRepository.class));
