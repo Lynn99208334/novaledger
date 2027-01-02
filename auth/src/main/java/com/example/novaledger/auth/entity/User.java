@@ -130,6 +130,23 @@ public class User extends BaseEntity {
         this.password = password;
     }
 
+    /** 停用帳號時遞增，讓停用前發出的 token 永久失效。 */
+    @Column(name = "token_version", nullable = false)
+    private Integer tokenVersion = 0;
+
+    public Integer getTokenVersion() {
+        return tokenVersion;
+    }
+
+    public void incrementTokenVersion() {
+        this.tokenVersion = (tokenVersion == null ? 0 : tokenVersion) + 1;
+    }
+
+    /** 放進 token 的指紋：密碼雜湊＋停用次數。 */
+    public String tokenFingerprint() {
+        return com.example.novaledger.auth.jwt.JwtTokenProvider.passwordVersion(getPassword(), tokenVersion);
+    }
+
     public Boolean getEnabled() {
         return enabled;
     }

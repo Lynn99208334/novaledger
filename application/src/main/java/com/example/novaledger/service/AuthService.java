@@ -213,9 +213,9 @@ public class AuthService {
                 : List.of("ROLE_USER");
 
         String accessToken = jwtTokenProvider.generateAccessToken(user.getId(), user.getUsername(), tenantId, roles,
-                JwtTokenProvider.passwordVersion(user.getPassword()));
+                user.tokenFingerprint());
         String refreshToken = jwtTokenProvider.generateRefreshToken(user.getId(),
-                JwtTokenProvider.passwordVersion(user.getPassword()), jwtTokenProvider.getJti(accessToken));
+                user.tokenFingerprint(), jwtTokenProvider.getJti(accessToken));
 
         // 手動寫入 Audit Log：LOGIN 無法透過 AOP 取得正確 userId，在此直接記錄
         writeLoginAuditLog(user, tenantId, ip);
@@ -240,7 +240,7 @@ public class AuthService {
             User user = userRepository.findById(jwtTokenProvider.getUserId(refreshToken))
                     .filter(u -> Boolean.TRUE.equals(u.getEnabled()))
                     .filter(u -> u.getStatus() == UserStatus.ACTIVE)
-                    .filter(u -> JwtTokenProvider.passwordVersion(u.getPassword())
+                    .filter(u -> u.tokenFingerprint()
                             .equals(jwtTokenProvider.getPasswordVersion(refreshToken)))
                     .orElseThrow(() -> new BusinessException(ErrorCode.REFRESH_TOKEN_INVALID));
 
@@ -254,7 +254,7 @@ public class AuthService {
                     .stream().findFirst().map(UserTenant::getTenantId).orElse(null);
             List<String> roles = Boolean.TRUE.equals(user.getSystemAdmin())
                     ? List.of("ROLE_ADMIN") : List.of("ROLE_USER");
-            String pwv = JwtTokenProvider.passwordVersion(user.getPassword());
+            String pwv = user.tokenFingerprint();
             String newAccess = jwtTokenProvider.generateAccessToken(user.getId(), user.getUsername(), tenantId, roles, pwv);
             String newRefresh = jwtTokenProvider.generateRefreshToken(user.getId(), pwv, jwtTokenProvider.getJti(newAccess));
             log.info("action=REFRESH result=SUCCESS userId={}", user.getId());

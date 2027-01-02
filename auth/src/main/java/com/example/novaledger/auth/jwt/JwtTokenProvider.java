@@ -71,9 +71,16 @@ public class JwtTokenProvider {
 
     /** 密碼雜湊的 SHA-256 前 16 碼，放進 token 用來偵測改密碼；不暴露雜湊本身。 */
     public static String passwordVersion(String passwordHash) {
+        return passwordVersion(passwordHash, 0);
+    }
+
+    /** 加上停用次數；次數為 0 時與舊指紋相同，既有 token 不受影響。 */
+    public static String passwordVersion(String passwordHash, Integer tokenVersion) {
+        int version = tokenVersion == null ? 0 : tokenVersion;
+        String input = version == 0 ? String.valueOf(passwordHash) : passwordHash + ":" + version;
         try {
             byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
-                    .digest(String.valueOf(passwordHash).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    .digest(input.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             return java.util.HexFormat.of().formatHex(digest, 0, 8);
         } catch (java.security.NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
