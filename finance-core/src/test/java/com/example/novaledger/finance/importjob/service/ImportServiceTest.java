@@ -168,6 +168,53 @@ class ImportServiceTest {
     }
 
     @Test
+    void should_record_transfer_out_without_credit_card_when_debit_memo_is_card_payment() {
+        UploadJob job = new UploadJob();
+        job.setTenantId(TENANT_ID);
+        job.setAccountId(ACCOUNT_ID);
+        ParsedRecord record = buildRecord(-12000, "自動扣繳信用卡費 中信");
+
+        when(uploadJobRepository.findWithLockByIdAndTenantId(JOB_ID, TENANT_ID))
+                .thenReturn(Optional.of(job));
+        when(parsedRecordRepository.findByUploadJobIdAndTenantIdAndImportStatus(
+                JOB_ID, TENANT_ID, ImportStatus.PENDING))
+                .thenReturn(List.of(record));
+        when(transactionService.createTransaction(any(), anyList()))
+                .thenReturn(new Transaction());
+
+        importService.confirmImport(JOB_ID, TENANT_ID, USER_ID);
+
+        ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
+        verify(transactionService).createTransaction(captor.capture(), anyList());
+        assertThat(captor.getValue().getTxTypeCode()).isEqualTo("TRANSFER_OUT");
+        assertThat(captor.getValue().getAccountId()).isEqualTo(ACCOUNT_ID);
+        assertThat(captor.getValue().getCreditCardId()).isNull();
+        assertThat(captor.getValue().getTotalAmount()).isEqualByComparingTo(BigDecimal.valueOf(12000));
+    }
+
+    @Test
+    void should_keep_income_when_positive_amount_memo_mentions_card_payment() {
+        UploadJob job = new UploadJob();
+        job.setTenantId(TENANT_ID);
+        job.setAccountId(ACCOUNT_ID);
+        ParsedRecord record = buildRecord(500, "信用卡費退回");
+
+        when(uploadJobRepository.findWithLockByIdAndTenantId(JOB_ID, TENANT_ID))
+                .thenReturn(Optional.of(job));
+        when(parsedRecordRepository.findByUploadJobIdAndTenantIdAndImportStatus(
+                JOB_ID, TENANT_ID, ImportStatus.PENDING))
+                .thenReturn(List.of(record));
+        when(transactionService.createTransaction(any(), anyList()))
+                .thenReturn(new Transaction());
+
+        importService.confirmImport(JOB_ID, TENANT_ID, USER_ID);
+
+        ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
+        verify(transactionService).createTransaction(captor.capture(), anyList());
+        assertThat(captor.getValue().getTxTypeCode()).isEqualTo("INCOME");
+    }
+
+    @Test
     void should_do_nothing_when_no_pending_records() {
         // arrange
         UploadJob job = new UploadJob();

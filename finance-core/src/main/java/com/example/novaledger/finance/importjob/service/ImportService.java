@@ -28,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import com.example.novaledger.finance.importjob.util.CardPaymentDetector;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -140,8 +141,10 @@ public class ImportService {
 
         int importedCount = 0;
         for (ParsedRecord record : pendingRecords) {
-            String txTypeCode = record.getAmount().compareTo(BigDecimal.ZERO) < 0
-                    ? "EXPENSE" : "INCOME";
+            boolean debit = record.getAmount().compareTo(BigDecimal.ZERO) < 0;
+            // 扣信用卡費視為轉帳：帳戶餘額減少，但不算支出（明細由信用卡帳單記），也不帶 creditCardId 避免欠款重複扣
+            String txTypeCode = !debit ? "INCOME"
+                    : CardPaymentDetector.isCardPayment(record.getDescription()) ? "TRANSFER_OUT" : "EXPENSE";
             BigDecimal totalAmount = record.getAmount().abs();
 
             Transaction tx = new Transaction();
